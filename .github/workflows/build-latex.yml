@@ -1,0 +1,192 @@
+name: Compile LaTeX Documents
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'Homeworks/**.tex'
+      - 'Homeworks/**.bib'
+      - 'Homeworks/images/**'
+      - 'Homeworks/assignment-7/**'
+      - 'Labs/**.tex'
+      - 'Labs/**.bib'
+      - 'Labs/images/**'
+      - '.github/workflows/build-latex.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: compile-latex-pdfs
+  cancel-in-progress: true
+
+jobs:
+  build_latex:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up Git repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Determine changed LaTeX targets
+        id: targets
+        run: |
+          set -euo pipefail
+
+          ALL_HW=(
+            "assignment-1.tex"
+            "assignment-2.tex"
+            "assignment-3.tex"
+            "assignment-4.tex"
+            "assignment-5-short.tex"
+            "assignment-6.tex"
+            "assignment-6-rnn.tex"
+          )
+
+          ALL_LABS=(
+            "lab-01-gcp.tex"
+            "lab-02-apptainer.tex"
+            "lab-02-docker.tex"
+            "lab-06-jupyter.tex"
+            "lab-06-word2vec-c.tex"
+            "lab-07.1-ollama.tex"
+            "lab07.1-hpc.tex"
+            "lab-14-openclaw.tex"
+            "lab-streamlit.tex"
+          )
+
+          HW_TO_BUILD=()
+          LABS_TO_BUILD=()
+          BUILD_HPC_SETUP="false"
+
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || ! git rev-parse HEAD~1 >/dev/null 2>&1; then
+            HW_TO_BUILD=("${ALL_HW[@]}")
+            LABS_TO_BUILD=("${ALL_LABS[@]}")
+            BUILD_HPC_SETUP="true"
+          else
+            CHANGED=$(git diff --name-only HEAD~1 HEAD)
+            echo "Changed files:"
+            echo "$CHANGED"
+
+            # Rebuild everything if the workflow itself changed
+            if echo "$CHANGED" | grep -q '^\.github/workflows/build-latex\.yml$'; then
+              HW_TO_BUILD=("${ALL_HW[@]}")
+              LABS_TO_BUILD=("${ALL_LABS[@]}")
+              BUILD_HPC_SETUP="true"
+            else
+              # Homeworks: rebuild all if shared includes/images changed, else only changed targets
+              if echo "$CHANGED" | grep -qE '^Homeworks/(includes|images)/'; then
+                HW_TO_BUILD=("${ALL_HW[@]}")
+              else
+                for f in "${ALL_HW[@]}"; do
+                  if echo "$CHANGED" | grep -qx "Homeworks/$f"; then
+                    HW_TO_BUILD+=("$f")
+                  fi
+                done
+                if echo "$CHANGED" | grep -q '^Homeworks/assignment-2/' && ! printf '%s\n' "${HW_TO_BUILD[@]}" | grep -qx 'assignment-2.tex'; then
+                  HW_TO_BUILD+=("assignment-2.tex")
+                fi
+                if echo "$CHANGED" | grep -q '^Homeworks/assignment-7/' && ! printf '%s\n' "${HW_TO_BUILD[@]}" | grep -qx 'assignment-6.tex'; then
+                  HW_TO_BUILD+=("assignment-6.tex")
+                fi
+              fi
+
+              # Labs: rebuild all if shared includes/images changed, else only changed targets
+              if echo "$CHANGED" | grep -qE '^Labs/(includes|images)/'; then
+                LABS_TO_BUILD=("${ALL_LABS[@]}")
+                BUILD_HPC_SETUP="true"
+              else
+                for f in "${ALL_LABS[@]}"; do
+                  if echo "$CHANGED" | grep -qx "Labs/$f"; then
+                    LABS_TO_BUILD+=("$f")
+                  fi
+                done
+                if echo "$CHANGED" | grep -q '^Labs/hpc-setup/'; then
+                  BUILD_HPC_SETUP="true"
+                fi
+              fi
+            fi
+          fi
+
+          {
+            echo "hw_files<<EOF"
+            printf '%s\n' "${HW_TO_BUILD[@]}" | sed '/^$/d'
+            echo "EOF"
+            echo "has_hw=$([ ${#HW_TO_BUILD[@]} -gt 0 ] && echo true || echo false)"
+
+            echo "lab_files<<EOF"
+            printf '%s\n' "${LABS_TO_BUILD[@]}" | sed '/^$/d'
+            echo "EOF"
+            echo "has_labs=$([ ${#LABS_TO_BUILD[@]} -gt 0 ] && echo true || echo false)"
+
+            echo "build_hpc_setup=$BUILD_HPC_SETUP"
+          } >> "$GITHUB_OUTPUT"
+
+          echo "Homeworks to build: ${HW_TO_BUILD[*]:-(none)}"
+          echo "Labs to build: ${LABS_TO_BUILD[*]:-(none)}"
+          echo "Build Labs/hpc-setup/alwins-document.tex: $BUILD_HPC_SETUP"
+
+      - name: Compile Homeworks
+        if: steps.targets.outputs.has_hw == 'true'
+        uses: dante-ev/latex-action@latest
+        with:
+          working_directory: Homeworks
+          root_file: ${{ steps.targets.outputs.hw_files }}
+
+      - name: Compile Labs
+        if: steps.targets.outputs.has_labs == 'true'
+        uses: dante-ev/latex-action@latest
+        with:
+          working_directory: Labs
+          root_file: ${{ steps.targets.outputs.lab_files }}
+
+      - name: Compile Labs/hpc-setup/alwins-document.tex
+        if: steps.targets.outputs.build_hpc_setup == 'true'
+        uses: dante-ev/latex-action@latest
+        with:
+          working_directory: Labs/hpc-setup
+          root_file: alwins-document.tex
+
+      - name: Publish compiled PDFs to PDFs branch
+        if: steps.targets.outputs.has_hw == 'true' || steps.targets.outputs.has_labs == 'true' || steps.targets.outputs.build_hpc_setup == 'true'
+        run: |
+          set -euo pipefail
+
+          # Save compiled PDFs outside the working tree before switching branches
+          mkdir -p /tmp/compiled-pdfs/Homeworks /tmp/compiled-pdfs/Labs /tmp/compiled-pdfs/Labs/hpc-setup
+          cp Homeworks/*.pdf /tmp/compiled-pdfs/Homeworks/ 2>/dev/null || true
+          cp Labs/*.pdf /tmp/compiled-pdfs/Labs/ 2>/dev/null || true
+          cp Labs/hpc-setup/*.pdf /tmp/compiled-pdfs/Labs/hpc-setup/ 2>/dev/null || true
+
+          git config --local user.name "github-actions[bot]"
+          git config --local user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # Clear working tree (including ignored LaTeX build artifacts)
+          git checkout -- .
+          git clean -fdx
+
+          # Check out existing PDFs branch or initialize a clean orphan PDFs branch
+          if git ls-remote --exit-code --heads origin PDFs >/dev/null 2>&1; then
+            git fetch origin PDFs --depth=1
+            git checkout -B PDFs FETCH_HEAD
+          else
+            git checkout --orphan PDFs
+            git rm -rf . >/dev/null 2>&1 || true
+          fi
+
+          # Place the newly compiled PDFs on the PDFs branch (preserving unchanged ones)
+          mkdir -p Homeworks Labs Labs/hpc-setup
+          cp /tmp/compiled-pdfs/Homeworks/*.pdf Homeworks/ 2>/dev/null || true
+          cp /tmp/compiled-pdfs/Labs/*.pdf Labs/ 2>/dev/null || true
+          cp /tmp/compiled-pdfs/Labs/hpc-setup/*.pdf Labs/hpc-setup/ 2>/dev/null || true
+          git add -f Homeworks/*.pdf Labs/*.pdf Labs/hpc-setup/*.pdf 2>/dev/null || true
+
+          if git diff --staged --quiet; then
+            echo "No PDF changes to commit."
+          else
+            git commit -m "Auto-update compiled homework and lab PDFs from ${GITHUB_SHA::7}"
+            git push origin PDFs
+          fi
