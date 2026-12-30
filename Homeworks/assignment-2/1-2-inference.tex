@@ -1,0 +1,25 @@
+Implement the forward propagation for logistic regression, as it has been written in equation~\eqref{eq:logreg} as follows: 
+
+\begin{equation}
+   \textbf{h} = \sigma( W \textbf{x} + \textbf{b} )
+\label{eq:logreg}
+\end{equation}
+
+Here, $\textbf{x} \in \mathbb{R}^d$ or $\mathbb{R}^{d \times N}$, depending on if it's a vector or $N$ vectors. Subsequently, the output will be of size $\ell$ or $\ell \times N$, depending on what the input is. Additionally, your function will take in a weighting matrix $W \in \mathbb{R}^{\ell \times d}$ and a bias vector $\textbf{b} \in \mathbb{R}^\ell $. The function signature where you must enter your solution in replacing \verb"<YOUR CODE HERE>" is as follows:
+
+\begin{verbatim}
+def inference_layer(X, W, b):
+  """
+  Implements the forward propagation for the logistic regression model.
+
+  Args:
+    X: The input data, of shape (number of features, number of examples).
+    w: Weights, a numpy array of shape l x d.
+    b: Bias, a scalar.
+
+  Returns:
+    y: The output of shape l or l x N
+  """
+  <YOUR CODE HERE>
+  return y
+\end{verbatim}

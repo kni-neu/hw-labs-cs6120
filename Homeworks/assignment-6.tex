@@ -1,0 +1,299 @@
+\documentclass[paper=a4, fontsize=11pt]{scrartcl} % A4 paper and 11pt font size
+
+\usepackage{multicol}
+\usepackage{wrapfig}
+
+\newcommand{\weekno}{10}
+\newcommand{\assignment}{6}
+\newcommand{\duedate}{April 5, 2027}
+\input{includes/hw-template}
+\author{
+    \textbf{Attention Modeling}
+}% INFORMATION
+
+\begin{document}
+\maketitle
+
+% \begin{itemize}
+%     \item Use built-in functions to preprocess your data
+%     \item Implement DotProductAttention
+%     \item Implement Causal Attention
+%     \item Understand how attention works
+%     \item Build the transformer model
+%     \item Evaluate your model
+%     \item Summarize an article
+% \end{itemize}
+
+\begin{wrapfigure}{l}{0.45\textwidth} %this figure will be at the right
+    \centering
+    \includegraphics[width=0.45\textwidth]{assignment-7/transformer-architecture.png}
+    \caption{The Transformer Architecture}
+    \label{fig:transformer-architecture}
+\end{wrapfigure}
+
+In this homework, we will be implementing and training a transformer neural network, similar to the algorithms described in class. This model is slightly different than others you have already implemented. It is heavily based on attention and does not rely on sequences, which can ultimately allow for parallel computing. Transformers are compute heavy, and it is much easier to train if you're on GPU hardware. There are a variety of ways that you can use GPU's. \\
+
+In this assignment you will explore summarization using the transformer model. Summarization in natural language processing is useful for multiple consumer enterprise applications. Bots can be used to scrape articles, summarize them, and then you can use sentiment analysis to identify the sentiment about certain stocks. \\
+
+You will be guided through all the steps and will find numerous hints to assist you. By the end of this homework, you will have implemented the full transformer (both encoder and decoder), but you will only be graded on the implementation of the decoder as the encoder is provided for you. \\
+
+We will be working with the SAMSum dataset, which contains about 16k messenger-like conversations with summaries. Conversations were created and written down by linguists fluent in English. Linguists were asked to create conversations similar to those they write on a daily basis, reflecting the proportion of topics of their real-life messenger conversations. The style and register are diversified - conversations could be informal, semi-formal or formal, they may contain slang words, emoticons and typos. Then, the conversations were annotated with summaries. It was assumed that summaries should be a concise brief of what people talked about in the conversation in third person. Go ahead and download it from the course website. You can unzip and extract it with:
+
+{\footnotesize
+\begin{verbatim}
+$> wget -nc https://course.ccs.neu.edu/cs6120sp27/data/samsum/utils.py
+$> wget -nc https://course.ccs.neu.edu/cs6120sp27/data/samsum/corpus.tar
+$> tar -xvzf corpus.tar.gz
+\end{verbatim}
+}\\
+
+{\normalfont\LARGE\bfseries Transformers Utilities: Provided Functions} \\
+
+There are a number of necessary but provided functions interspersed throughout the \href{https://course.ccs.neu.edu/cs6120sp27/python/assignment7.py}{templated code}. Some of these, we may have implemented in class, and others we have directly written here. The functions in these sections are not graded. \\
+
+{\normalfont\Large\bfseries Preprocessing Data} \\
+
+The preprocessing step is a combination of steps that includes tokenization, training / test splits, filtering, padding, and document processing. In contrast to many other datasets, the vocabulary and tokenization is derived from both the input text sequences \emph{and} the output annotations, which happen to be text sequences themselves. Ultimately, the processing will produce a \verb"tf.Dataset", which is a very common dataset iterator that is quite commonly used in production systems. \\
+
+{\normalfont\Large\bfseries Masking} \\
+
+There are two types of masks that are useful when building your Transformer network: the \emph{padding mask} and the \emph{look-ahead mask}. Both help the softmax computation give the appropriate weights to the words in your input sentence. You have already learned how to implement and use them in one of this week's labs. Here they are implemented for you. \\
+
+{\normalfont\Large\bfseries Positional Encoding} \\
+
+In sequence to sequence tasks, the relative order of your data is extremely important to its meaning. When you were training sequential neural networks such as RNNs, you fed your inputs into the network in order. Information about the order of your data was automatically fed into your model. However, when you train a Transformer network using multi-head attention, you feed your data into the model all at once. While this dramatically reduces training time, there is no information about the order of your data. This is where positional encoding is useful. \\
+
+You have learned how to implement the positional encoding in one of this week's labs. Here you will use the \verb"positional_encoding" function to create positional encodings for your transformer. The function is already implemented for you. \\
+
+The Transformer Encoder layer pairs self-attention and convolutional neural network style of processing to improve the speed of training and passes K and V matrices to the Decoder, which you'll build later in the assignment. In this section of the assignment, you will implement the Encoder by pairing multi-head attention and a feed forward neural network in Fig.~\ref{fig:encoder-layer}.
+
+{\normalfont\Large\bfseries Encoder Layer} \\
+
+\begin{wrapfigure}{r}{0.35\textwidth} %this figure will be at the right
+    \centering
+    \includegraphics[width=0.35\textwidth]{assignment-7/encoder-layer.png}
+    \caption{Encoder Layer}
+    \label{fig:encoder-layer}
+\end{wrapfigure}
+
+% <center>
+% <img src="https://drive.google.com/uc?export=view&id=19hIE_5HyGjy5vQ7YZyX2ATYLN8TpPA6s" alt="Encoder" width="400"/>
+% </center>
+% <!-- <img src="images/encoder_layer.png" alt="Encoder" width="400"/> -->
+% <caption><center><font color='purple'><b>Figure 2a: Transformer encoder layer</font></center></caption>
+
+\verb"MultiHeadAttention" you can think of as computing the self-attention (that you will be implementing in Q\ref{sec:self-attention}) several times to detect different features. \\
+
+Feed forward neural network contains two Dense layers which we'll implement as the function \verb"FullyConnected". \\
+
+Your input sentence first passes through a \emph{multi-head attention layer}, where the encoder looks at other words in the input sentence as it encodes a specific word. The outputs of the multi-head attention layer are then fed to a \emph{feed forward neural network}. The exact same feed forward network is independently applied to each position. \\
+   
+For the \verb"MultiHeadAttention" layer, you will use the \href{https://www.tensorflow.org/api_docs/python/tf/keras/layers/MultiHeadAttention}{MultiHeadAttention} implemented in Keras\footnote{The multi-head attention module differs between Keras v3.6 and v3.7. You will notice special cases in the test functions, which will not test certain functionality if the versioning is lower that v3.7.}. If you're curious about how to split the query matrix Q, key matrix K, and value matrix V into different heads, you can look through the implementation. You will also use the \href{https://www.tensorflow.org/api_docs/python/tf/keras/Sequential}{Sequential API} with two dense layers to built the feed forward neural network layers. \\
+
+{\normalfont\Large\bfseries Full Encoder} \\
+
+Now you can pair multi-head attention and feed forward neural network together in an encoder layer! You will also use residual connections and layer normalization to help speed up training. \\
+
+The encoder block is already implemented for you. Take a very close look at its implementation, as you will later have to create the decoder yourself, and a lot of the code is very similar. The encoder block performs the following steps:
+
+\begin{enumerate}
+    \item It takes the $Q$, $V$, $K$ matrices and a boolean mask to a multi-head attention layer. Remember that to compute \emph{self}-attention $Q$, $V$ and $K$ are the same. You will also perform Dropout in this multi-head attention layer during training.
+    \item There is a skip connection to add your original input \verb"x" and the output of the multi-head attention layer.
+    \item After adding the skip connection, the output passes through the first normalization layer.
+    \item Finally, steps 1-3 are repeated but with the feed-forward neural network with a dropout layer instead of the multi-head attention layer.
+\end{enumerate}
+
+% <details>
+%   <summary><font size="2" color="darkgreen"><b>Additional Information (Click to expand)</b></font></summary>
+    
+% * The `__init__` method creates all the layers that will be accesed by the the `call` method. Wherever you want to use a layer defined inside  the `__init__`  method you will have to use the syntax `self.[insert layer name]`.
+% * You will find the documentation of [MultiHeadAttention](https://www.tensorflow.org/api_docs/python/tf/keras/layers/MultiHeadAttention) helpful. *Note that if query, key and value are the same, then this function performs self-attention.*
+% * The call arguments for `self.mha` are (Where B is for batch_size, T is for target sequence shapes, and S is output_shape):
+%  - `query`: Query Tensor of shape (B, T, dim).
+%  - `value`: Value Tensor of shape (B, S, dim).
+%  - `key`: Optional key Tensor of shape (B, S, dim). If not given, will use the same value for both key and value, which is the most common case.
+%  - `attention_mask`: a boolean mask of shape (B, T, S), that prevents attention to certain positions. The boolean mask specifies which query elements can attend to which key elements, 1 indicates attention and 0 indicates no attention. Broadcasting can happen for the missing batch dimensions and the head dimension.
+%  - `return_attention_scores`: A boolean to indicate whether the output should be attention output if True, or (attention_output, attention_scores) if False. Defaults to False.
+%  - `training`: Python boolean indicating whether the layer should behave in training mode (adding dropout) or in inference mode (no dropout). Defaults to either using the training mode of the parent layer/model, or False (inference) if there is no parent layer. Take a look at [tf.keras.layers.Dropout](https://www.tensorflow.org/versions/r2.4/api_docs/python/tf/keras/layers/Dropout) for more details (Additional reading in [Keras FAQ](https://keras.io/getting_started/faq/#whats-the-difference-between-the-training-argument-in-call-and-the-trainable-attribute))
+
+
+
+\section{Self Attention}
+\label{sec:self-attention}
+
+% As the authors of the Transformers paper state, "Attention is All You Need".
+%
+% <!-- https://drive.google.com/file/d/1k-B0mOdLbrWSsaOwrgOOFml4L32ajZ7x/view?usp=drive_link -->
+% <!--
+% <img src="images/self-attention.png" alt="Encoder" width="600"/> -->
+% <img src="https://drive.google.com/uc? export=view&id=1k-B0mOdLbrWSsaOwrgOOFml4L32ajZ7x" alt="Encoder" width="600"/>
+
+% <caption><center><font color='purple'><b>Figure 1: Self-Attention calculation visualization</font></center></caption>
+ %   
+The use of self-attention paired with traditional convolutional networks allows for parallelization which speeds up training. You will implement \textbf{scaled dot product attention} which takes in a query, key, value, and a mask as inputs to return rich, attention-based vector representations of the words in your sequence. This type of self-attention can be mathematically expressed as:
+
+\begin{equation}
+\text { Attention }(Q, K, V)=\operatorname{softmax}\left(\frac{Q K^{T}}{\sqrt{d_{k}}}+{M}\right) V
+\end{equation}
+
+
+\begin{itemize}
+    \item $Q$ is the matrix of queries
+    \item $K$ is the matrix of keys
+    \item $V$ is the matrix of values
+    \item $M$ is the optional mask you choose to apply
+    \item ${d_k}$ is the dimension of the keys, which is used to scale everything down so the softmax doesn't explode
+\end{itemize}
+
+In this question, you will fill out the function \verb"scaled_dot_product_attention" to create attention-based representations. The boolean mask parameter $M$ can be passed in as \verb"None" or as either padding or look-ahead. Because $M$ is applied additively, you will need to multiply \verb"(1.0 - mask)" by \verb"-1e9" before adding it to the scaled attention logits.
+
+% **Additional Hints**
+% * You may find [tf.matmul](https://www.tensorflow.org/api_docs/python/tf/linalg/matmul) useful for matrix multiplication (check how you can use the parameter transpose_b).
+% * You can use [tf.keras.activations.softmax](https://www.tensorflow.org/api_docs/python/tf/keras/activations/softmax) for softmax.
+
+\section{Decoder Layer}
+
+In this section, we'll learn to use \verb"tensorflow.keras"'s multi-head attention model, which you will reference at the \href{https://keras.io/2.16/api/layers/attention_layers/multi_head_attention/}{source code website}. \\
+
+\begin{wrapfigure}{r}{0.3\textwidth} %this figure will be at the right
+    \centering
+    \includegraphics[width=0.3\textwidth]{assignment-7/decoder-layer.png}
+    \caption{Decoder Layer}
+    \label{fig:decoder-layer}
+\end{wrapfigure}
+
+We have covered elements of the decoder layer in lecture, and it is very similar to the provided \verb"Encoder" implementation. The Decoder layer takes the K and V matrices generated by the Encoder and computes the second multi-head attention layer with the Q matrix from the output (Figure 3a). \\
+
+% \begin{figure}
+%     \centering
+%     \includegraphics[width=0.5\linewidth]{}
+%     \caption{The Decoder Layer}
+%     \label{fig:decoder-layer}
+% \end{figure}
+
+% \begin{wrapfigure}{r}{0.4\textwidth}
+%   \begin{center}
+%     \includegraphics[width=0.36\textwidth]{assignment-7/decoder-layer.png}
+%   \end{center}
+%   \caption{The Decoder Layer}
+%   \label{fig:decoder-layer}
+% \end{wrapfigure}
+
+In Fig.~\ref{fig:decoder-layer} pair multi-head attention with a feed forward neural network, but this time you'll implement two multi-head attention layers. You will also use residual connections and layer normalization to help speed up training (Figure 3a).
+    
+Implement \verb"DecoderLayer()" using the \verb"call()" method
+
+\begin{enumerate}
+    \item Block 1 is a multi-head attention layer with a residual connection, and look-ahead mask. Like in the \verb"EncoderLayer", Dropout is defined within the multi-head attention layer.
+    \item Block 2 will take into account the output of the Encoder, so the multi-head attention layer will receive K and V from the encoder, and Q from the Block 1. You will then apply a normalization layer and a residual connection, just like you did before with the \verb"EncoderLayer".
+    \item Finally, Block 3 is a feed forward neural network with dropout and normalization layers and a residual connection.
+\end{enumerate}
+
+The first two blocks are fairly similar to the \verb"EncoderLayer" except you will return \verb"attention_scores" when computing self-attention. Implement the \verb"call()" method in \verb"DecoderLayer()" to utilize multiple attention head layers and output layers.
+
+\section{Full Decoder}
+
+In this question you will use your \verb"DecoderLayer" to build the full \verb"Transformer" \verb"Decoder". You will embed your output, add positional encodings, and then feed your encoded embeddings to a stack of Decoder layers.\\
+
+In this exercise, you will initialize your Decoder with an Embedding layer, positional encoding, and multiple DecoderLayers. Your \verb"call()" method will perform the following steps:
+
+\begin{enumerate}
+    \item Pass your generated output through the Embedding layer.
+    \item Scale your embedding by multiplying it by the square root of your embedding dimension. Remember to cast the embedding dimension to the data type \verb"tf.float32" before computing the square root.
+    \item Add the position encoding: \verb"self.pos_encoding[:, :seq_len, :]" to your embedding.
+    \item Pass the encoded embedding through a dropout layer, remembering to use the \verb"training" parameter to set the model training mode.
+    \item Pass the output of the dropout layer through the stack of \verb"DecodingLayer"s using a \verb"for" loop.
+\end{enumerate}
+
+Implement the \verb"call()" method in \verb"Decoder()" to embed your output, add positional encoding, and implement multiple decoder layers.
+
+
+\section{Transformer}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.75\linewidth]{assignment-7/transformer.png}
+    \caption{Transformer Architecture}
+    \label{fig:transformer}
+\end{figure}
+    
+The flow of data through the Transformer Architecture can be seen in Fig.~\ref{fig:transformer} and can be reviewed as follows:
+
+\begin{enumerate}
+    \item First your input passes through an \verb"Encoder", which is just repeated \verb"EncoderLayers" that you implemented:
+    \begin{enumerate}
+        \item embedding and positional encoding of your input
+        \item multi-head attention on your input
+        \item feed forward neural network to help detect features
+    \end{enumerate}
+    \item Then the predicted output passes through a \verb"Decoder", consisting of the decoder layers that you implemented:
+    \begin{enumerate}
+        \item embedding and positional encoding of the output
+        \item multi-head attention on your generated output
+        \item multi-head attention with the $Q$ from the first multi-head attention layer and the $K$ and $V$ from the \verb"Encoder"
+        \item a feed forward neural network to help detect features
+    \end{enumerate}
+    \item Finally, after the $N^{th}$ \verb"DecoderLayer", one dense layer and a softmax are applied to generate prediction for the next output in your sequence.
+\end{enumerate}
+
+In this question, you will implement \verb"Transformer()" using the \verb"call()" method. This will:
+
+\begin{enumerate}
+    \item Pass the input through the \verb"Encoder" with the appropriate mask.
+    \item Pass the encoder output and the target through the Decoder with the appropriate mask.
+    \item Apply a linear transformation and a softmax to get a prediction.
+\end{enumerate}
+
+\section{Text Summarization}
+
+% Before starting the training, you can also define one more set of functions to perform the inference. Because you are using a custom training loop, you can do whatever you want between the training steps. And wouldn't it be fun to see after each epoch some examples of how the model performs? \\
+
+The last thing you will implement is inference. With this, you will be able to 
+produce actual summaries of the documents. You will use a simple method called 
+greedy decoding, which means you will predict one word at a time and append it to 
+the output. You will start with an \verb"[SOS]" token and repeat the word by word 
+inference until the model returns you the \verb"[EOS]" token or until you reach the 
+maximum length of the sentence (you need to add this limit, otherwise a poorly 
+trained model could give you infinite sentences without ever producing the 
+\verb"[EOS]" token. \\
+
+Write a helper function that predicts the next word, called \verb"next_word" so you can use it to write the whole sentences. Hint: this is very similar to what happens in the provided function \verb"train_step" (in the section of the template labeled \verb"Provided Functions: Part III"), but you have to set the training of the model to \verb"False". \\
+
+\vspace{0.5cm}
+{\normalfont\LARGE\bfseries Train and Test Your Model}
+% {\normalfont\Large\bfseries Submission Subseries}
+\vspace{0.5cm}
+
+One of the provided functions is \verb"train_step". It is a loop that will train your model for 20 epochs. On a GPU, it should take 
+about 20 seconds per epoch (with the exception of the first epoch, which may take twice as long). Note that after each epoch the code performs the summarization on one of the sentences in 
+the test set and prints it out, so you can see how your model is improving. \\
+
+If you critically examine the output of the model, you can notice a few things:
+
+\begin{itemize}
+    \item In the training set the model output is (almost) identical to the real output
+       (already after 20 epochs and even more so with more epochs). This might be
+       because the training set is relatively small and the model is relatively big
+       and has thus learned the sentences in the training set by heart (overfitting).
+    \item While the performance on the training set looks amazing, it is not so good on
+       the test set. The model overfits, but fails to generalize. While it is a small training set and a comparatively large model,
+       but there might be a variety of other factors.
+    \item Look at the test set example 3 and its summarization. Would you summarize it
+       the same way as it is written here? Sometimes the data may be ambiguous. And
+       the training of \textbf{your model can only be as good as your data}.
+\end{itemize}
+
+You are only using a small dataset, to show that something can be learned in a reasonable amount of time in a relatively small environment. Generally, large transformers are trained on more than one task and on very large quantities of data to achieve superb performance. \\
+
+Go ahead and train your Transformer for 20 epochs with the provided dataset by running \verb"train_model()".
+
+\vspace{2cm}
+{\normalfont\LARGE\bfseries Submission Instructions}
+% {\normalfont\Large\bfseries Submission Subseries}
+\vspace{0.5cm}
+
+You will notice there are several unit test functions in your homework. Feel free to use them to verify your implementation. (Note that the random initialization of neural network parameters may depend on Tensorflow Version, where we have used TFv2.18.0). \\
+
+When you have finished, submit your Python file, named \verb"assignment7.py" to \href{http://www.gradescope.com}{Gradescope}.
+
+\end{document}

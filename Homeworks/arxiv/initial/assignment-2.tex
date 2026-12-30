@@ -1,0 +1,104 @@
+\documentclass[paper=a4, fontsize=11pt]{scrartcl} % A4 paper and 11pt font size
+
+\usepackage{multicol}
+
+\newcommand{\weekno}{2}
+\newcommand{\assignment}{2}
+\newcommand{\duedate}{January 27, 2025 }
+\input{includes/hw-template}
+\author{
+    % \textbf{YOUR NAME + LDAP} \\ 
+    % \url{link-to-your-repository}
+}% INFORMATION
+
+\begin{document}
+\maketitle
+
+In this question, we will expand the derivations and implementations in the previous homework to derive and implement both forward and backward propagation of a two layer neural network. Please be as modular as possible and reuse code and function signatures that we've already defined previously. 
+
+\section{Neural Network Implementation}
+
+Please use the functions that you created in the questions before this to implement both \emph{forward} and \emph{backward} propagation. The neural network that you'll implement need only be two layers deep, where you're optimizing for $W_1$ and $W_2$ as well as $\textbf{b}_1$ and $\textbf{b}_2$. % Explain what you did in order to maximize the reuse of code that you'd already written in Q\ref{sec:implement_logreg} and Q\ref{sec:bce-loss}. Your function signatures are as follows. \\
+
+\vspace{0.5cm}
+\subsection{Forward Propagation}
+\label{subsec:implement_bce_loss}
+\hfill \vspace{0.25cm}
+
+For forward propagation, please review the following signature.
+
+\begin{verbatim}
+def dnn_forward(W1, W2, b1, b2, x):
+  """
+  This function calculates the inference of a deep neural 
+  network.
+
+  Args:
+    W1: A numpy array of shape (K, D) representing the weighting
+        matrix applied directly to the input.
+    W2: A numpy array of shape (L, K) representing the weighting
+        matrix applied after the first layer.
+    b1: A numpy array of shape (K,) representing the bias vector
+        applied directly to the input.
+    b2: A numpy array of shape (L,) representing the bias vector
+        applied after the first layer
+    x: A numpy array of shape (N, D) representing the input data.
+
+  Returns:
+    y: A numpy array of shape (N, L) represents the predicted output 
+        given input x and parameters.
+  """
+  
+  y = <YOUR CODE HERE>
+  return y
+\end{verbatim}
+
+\vspace{3mm}
+
+\subsection{Backpropagation}
+
+For backward propagation, please review the following signature.
+
+\begin{verbatim}
+def dnn_backward(W1, W2, b1, b2, x, y):
+  """
+  This function calculates the inference of a deep neural 
+  network.
+
+  Args:
+    W1: A numpy array of shape (K, D) representing the weighting
+        matrix applied directly to the input.
+    W2: A numpy array of shape (L, K) representing the weighting
+        matrix applied after the first layer.
+    b1: A numpy array of shape (K,) representing the bias vector
+        applied directly to the input.
+    b2: A numpy array of shape (L,) representing the bias vector
+        applied after the first layer
+    x: A numpy array of shape (N, D) representing the input data.
+    y: A numpy array of shape (N, L) represents the predicted output 
+        given input x and parameters.
+
+  Returns:
+    dW1: A numpy array of shape (K, D) representing the gradient of 
+        the cost function with respect to the first weight matrix.
+    dW2: A numpy array of shape (L, K) representing the gradient of 
+        the cost function with respect to the second weight matrix.
+    db1: A numpy array of shape (K,) representing the gradient of 
+        the cost function with respect to the first bias vector.
+    db2: A numpy array of shape (L,) representing the gradient of 
+        the cost function with respect to the second bias vector.
+    dx: A numpy array of shape (N,) representing the gradient of
+        the cost function with respect to the input.
+  """
+  
+  dW1, dW2, db1, db2, dx = <YOUR CODE HERE>
+  return dW1, dW2, db1, db2, dx
+\end{verbatim}
+
+\section{Autoencoder Loss Function}
+
+In the absence of any labels, we can often use an autoencoder.
+
+\end{document}
+
+\end{document}

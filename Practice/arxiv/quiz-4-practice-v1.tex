@@ -1,0 +1,59 @@
+\documentclass[paper=a4, fontsize=11pt]{scrartcl} % A4 paper and 11pt font size
+\usepackage{multicol}
+\usepackage{enumitem,amssymb}
+
+\newcommand{\weekno}{4}
+\newcommand{\quizno}{4}
+\newcommand{\duedate}{February 23, 2026 }
+\input{Practice/includes/quiz-template}
+% \author{
+%     \vspace{-3cm}
+% }% INFORMATION
+
+% Needed to create checklist
+\newlist{todolist}{itemize}{2}
+\setlist[todolist]{label=$\square$}
+
+
+\begin{document}
+\maketitle
+\vspace{-2.5cm}
+
+\section*{Practice Quiz: Skip-gram Negative Sampling (SGNS) Derivations}
+
+\subsection*{Question 1: The General k-Sample Objective}
+In the original paper, the objective function for SGNS for a center word $w$ and a context word $e$ is:
+\[ J(\theta) = \log \sigma(v_{e}^{\top}v_{w}) + \sum_{n=1}^{k} \log \sigma(-v_{w_{n}}^{\top}v_{w}) \]
+\textbf{(a)} If we define the score $s_{pos} = v_{e}^{\top}v_{w}$ and $s_{neg, n} = v_{w_{n}}^{\top}v_{w}$, rewrite the objective function $J(\theta)$ using these score variables. \\
+\textbf{(b)} Explain the probabilistic interpretation of the term $\sigma(v_{e}^{\top}v_{w})$ in this context.
+
+\subsection*{Question 2: Sigmoid Gradient Derivation}
+The sigmoid function $\sigma(x) = \frac{1}{1+e^{-x}}$ is central to Word2Vec. Show that its derivative can be expressed in terms of itself. That is, show that:
+\[ \frac{d}{dx} \sigma(x) = \sigma(x)(1 - \sigma(x)) \]
+
+\subsection*{Question 3: Log-Sigmoid Identities}
+In the derivation of the objective function, we often swap between different forms of the log-sigmoid. 
+Show that:
+\[ \log \sigma(x) = - \log(1 + e^{-x}) \]
+
+\subsection*{Qusetion 4: Negative Log-Sigmoid Identity}
+
+Show how the term $\log(1 - \sigma(v_{w_i}^\top v_w))$ can be transformed into the term $\log \sigma(-v_{w_i}^\top v_w)$ found in the Word2Vec objective function. That is, show that $\log \sigma(-x) = \log(1 - \sigma(x))$
+
+\newpage
+\thispagestyle{empty}
+\mbox{}
+\newpage
+
+\subsection*{Question 4: Softmax vs. Negative Sampling}
+The alternative to Negative Sampling is the full Softmax objective function, defined as:
+\[ P(e|w) = \frac{\exp(v_e^\top v_w)}{\sum_{w' \in V} \exp(v_{w'}^\top v_w)} \]
+\textbf{(a)} Write the log-likelihood objective function $\mathcal{L} = \log P(e|w)$ for the full softmax. \\
+\textbf{(b)} Why is the SGNS objective used in practice instead of this full softmax objective for large vocabularies $V$? 
+
+\subsection*{Question 5: Optimization Direction}
+If our goal is to minimize a "Loss" function $L(\theta)$ instead of maximizing the likelihood $J(\theta)$, and we are given:
+\[ L(\theta) = - \left[ \log \sigma(v_{e}^{\top}v_{w}) + \sum_{n=1}^{k} \log \sigma(-v_{w_{n}}^{\top}v_{w}) \right] \]
+How does the gradient $\nabla_{\theta} L(\theta)$ relate to the gradient $\nabla_{\theta} J(\theta)$?
+
+\end{document}

@@ -1,0 +1,107 @@
+\documentclass[paper=a4, fontsize=11pt]{scrartcl} % A4 paper and 11pt font size
+
+\usepackage{multicol}
+
+\newcommand{\weekno}{4}
+\newcommand{\assignment}{4}
+\newcommand{\duedate}{February 27, 2025 }
+\input{includes/hw-template}
+\author{
+    \textbf{YOUR NAME + LDAP} \\ 
+}% INFORMATION
+
+
+\begin{document}
+\maketitle
+
+In this assignment, we will derive and implement several word embedding vectors, including
+
+\begin{itemize}
+    \item collaboratively filtered (SVD) embeddings
+    \item the bag of words neural network
+    \item the popular \verb"word2vec" algorithm
+\end{itemize}
+
+We will work on the \emph{concise Wiki dataset}, located \href{https://github.com/google-research-datasets/wiki-conciseness-dataset/tree/main}{here}.
+
+\section{Matrix Factorization}
+
+One of the easiest ways to do this is through matrix factorization.
+
+\section{Bag of Words}
+
+
+
+Using the code from Coursera.
+
+\section{Word2Vec: Negative Sampling}
+
+In this section, we're going to implement the \href{https://arxiv.org/abs/1310.4546}{popular word2vec paper}, which \href{https://code.google.com/archive/p/word2vec/source/default/source}{originally was written in C}. There are two major components that make \verb"word2vec" an effective optimization: \\
+
+These two components comprise the curricula for this week's homework assignment, where we implement both of them. 
+
+\begin{enumerate}
+    \item \textbf{Noise Contrastive Estimation}
+    \begin{itemize}
+        \item Skip-gram positive sampling from context
+        \item Negative sampling from the word distribution
+    \end{itemize}
+    \item \textbf{Variables $V_i$ and $V_o$}
+\begin{itemize}
+    \item $V_i$ is the input matrix, where each vector $\textbf{v}_i$ is the query vector
+    \item $V_o$ is the output matrix, where vectors $\textbf{v}_o$ are the context vectors
+\end{itemize}
+\end{enumerate}
+
+\subsection{Loss Function and Gradient}
+
+The loss function for \verb"word2vec" is given as
+
+\begin{equation}
+    \mathcal{J}(\boldsymbol{v}_i, \boldsymbol{v}_o) = \log{\sigma( \boldsymbol{v}_i^T \boldsymbol{v}_o) }  + \sum_n^k \log{ \sigma( -\boldsymbol{v}_i^T \boldsymbol{v}_n )}
+\end{equation}
+
+where the word corresponding to $\boldsymbol{v}_n$ is sampled from the total distribution of words $w_n \sim P(w)$. 
+
+\subsubsection{Gradient Calculation}
+
+Derive the gradients with respect to $\boldsymbol{v}_i$ and $\boldsymbol{v}_o$, for any given $i$ and $o$. 
+
+\subsubsection{Gradient Implementation}
+
+Write a function that calculates the gradients of $\boldsymbol{v}_i$ and $\boldsymbol{v}_o$. Please use the following signature for our autograders.
+
+\begin{verbatim}
+def w2vgrads( vi, vo, vns ):
+  """
+  This function implements the gradient for vi and all the vos.
+
+  Args:
+    vi: A numpy array of shape (d,) representing a sample in the input word vector matrix
+    vo: A numpy array of shape (d,) representing a positive sample in the output word vector matrix
+    vns: A numpy array of shape (d, k) representing the negative samples in the output word vector matrix
+
+  Returns:
+    dvi, dvos: the gradients with vi and vo.
+  """
+
+  <YOUR-CODE-HERE>
+  return None, None
+\end{verbatim}
+
+\subsection{Noise Contrastive Estimation}
+
+For any given corpus, we must create the overall word distribution. Sampling from this distribution must be done efficiently. This could potentially be the bottleneck. 
+
+\vspace{2cm}
+{\normalfont\Large\bfseries Submission Instructions}
+
+Save your word vectors to a numpy dictionary. There should be three files.
+
+\begin{itemize}
+    \item matrix-factorization-vectors.npy
+    \item bag-of-words-vectors.npy
+    \item word2vec-vectors.npy
+\end{itemize}
+
+\end{document}

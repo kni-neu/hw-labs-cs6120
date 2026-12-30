@@ -1,0 +1,141 @@
+\documentclass[paper=a4, fontsize=11pt]{scrartcl} % A4 paper and 11pt font size
+\usepackage{multicol}
+\usepackage{enumitem,amssymb}
+
+\newcommand{\weekno}{4}
+\newcommand{\quizno}{4}
+\newcommand{\duedate}{February 23, 2026 }
+\input{Practice/includes/quiz-template}
+% \author{
+%     \vspace{-3cm}
+% }% INFORMATION
+
+% Needed to create checklist
+\newlist{todolist}{itemize}{2}
+\setlist[todolist]{label=$\square$}
+
+
+\begin{document}
+\maketitle
+\vspace{-2.5cm}
+
+
+\section{Deriving SGNS from Sampled Softmax}
+The full softmax objective for a center word $w$ and context word $e$ is defined by the probability:
+
+\begin{equation}
+P(e|w) = \frac{\exp(\mathbf{v}_e^\top \mathbf{v}_w)}{\sum_{w' \in V} \exp(\mathbf{v}_{w'}^\top \mathbf{v}_w)}
+\end{equation}
+
+In Sampled Softmax, we approximate the denominator by considering only the positive context word $e$ and a small set of $k$ sampled negative words $\{w_1, \dots, w_k\}$.
+
+\begin{enumerate}
+    \item[(a)] Show the derivation steps to transition from the full softmax log-likelihood to the Skip-gram Negative Sampling (SGNS) objective function $J(\theta)$
+    
+    \begin{equation}
+    J(\theta) = \log \sigma(\mathbf{v}_e^\top \mathbf{v}_w) + \sum_{n=1}^{k} \log \sigma(-\mathbf{v}_{w_n}^\top \mathbf{v}_w)
+    \end{equation}
+    
+    \item[(b)] Explain the probabilistic interpretation of the term $\sigma(\mathbf{v}_e^\top \mathbf{v}_w)$ in this context.
+\end{enumerate}
+
+\section{Sigmoid Gradient Derivation}
+
+The sigmoid function $\sigma(x) = \frac{1}{1+e^{-x}}$ is central to Word2Vec. Show that its derivative can be expressed in terms of itself. That is, show that:
+
+\begin{equation}
+\frac{\partial}{\partial x}\sigma(x) = \sigma(x)(1 - \sigma(x))
+\end{equation}
+
+\section{Log-Sigmoid Identities}
+In the derivation of the objective function, we often swap between different forms of the log-sigmoid. Show that:
+
+\begin{equation}
+\log \sigma(x) = -\log(1 + e^{-x})
+\end{equation} 
+
+\section{Negative Log-Sigmoid Identity}
+Show how the term $\log(1 - \sigma(\mathbf{v}_{w_i}^\top \mathbf{v}_w))$ can be transformed into the term $\log \sigma(-\mathbf{v}_{w_i}^\top \mathbf{v}_w)$ found in the Word2Vec objective function. That is, show that:
+
+\begin{equation}\log \sigma(-x) = \log(1 - \sigma(x))\end{equation}
+
+\section{Softmax vs. Negative Sampling}
+
+The alternative to Negative Sampling is the full Softmax objective function.
+
+\begin{enumerate}
+    \item[(a)] Write the log-likelihood objective function 
+    $\mathcal{L} = \log P(e|w)$
+    for the full softmax.
+    \item[(b)] Why is the SGNS objective used in practice instead of this full softmax objective for large vocabularies $V$?
+\end{enumerate}
+
+\section{Optimization Direction}
+If our goal is to minimize a ``Loss'' function $L(\theta)$ instead of maximizing the likelihood $J(\theta)$, and we are given:
+
+\begin{equation}
+L(\theta) = -\left[\log \sigma(\mathbf{v}_e^\top \mathbf{v}_w) + \sum_{n=1}^{k} \log \sigma(-\mathbf{v}_{w_n}^\top \mathbf{v}_w)\right]
+\end{equation}
+
+How does the gradient $\nabla_{\theta}L(\theta)$ relate to the gradient $\nabla_{\theta}J(\theta)$?
+
+\begin{center}
+\newpage
+\vspace{2cm}
+\LARGE{Solutions Key}    
+\end{center}
+
+\solutionsec{Solutions: SGNS from Softmax}
+
+\begin{enumerate}
+    \item[(a)] To transition to SGNS, we cast the problem as binary classification. We define a "real" pair ($D=1$) and "noise" pairs ($D=0$).
+    The probability of a real pair is $P(D=1|w,e) = \sigma(\mathbf{v}_e^\top \mathbf{v}_w)$. 
+    For $k$ negative samples, we maximize the probability they are noise: $P(D=0|w,w_n) = 1 - \sigma(\mathbf{v}_{w_n}^\top \mathbf{v}_w) = \sigma(-\mathbf{v}_{w_n}^\top \mathbf{v}_w)$.
+    Combining these into a log-likelihood for one positive and $k$ negatives:
+    \[ J(\theta) = \log \sigma(\mathbf{v}_e^\top \mathbf{v}_w) + \sum_{n=1}^{k} \log \sigma(-\mathbf{v}_{w_n}^\top \mathbf{v}_w) \]
+    
+    \item[(b)] The term $\sigma(\mathbf{v}_e^\top \mathbf{v}_w)$ represents the probability that the word $e$ is a legitimate context word for $w$ (i.e., it came from the data distribution $P_{data}$) rather than being a randomly sampled noise word.
+\end{enumerate}
+
+\solutionsec{Sigmoid Gradients}
+
+Given $\sigma(x) = (1 + e^{-x})^{-1}$, use the chain rule:
+\begin{align*}
+\frac{\partial}{\partial x} \sigma(x) &= -(1 + e^{-x})^{-2} \cdot (-e^{-x}) \\
+&= \frac{e^{-x}}{(1 + e^{-x})^2} \\
+&= \frac{1}{1 + e^{-x}} \cdot \frac{e^{-x}}{1 + e^{-x}} \\
+&= \sigma(x) \cdot \frac{(1 + e^{-x}) - 1}{1 + e^{-x}} \\
+&= \sigma(x)(1 - \sigma(x))
+\end{align*}
+
+\solutionsec{Log Sigmoid Derivations}
+
+\begin{align*}
+\log \sigma(x) &= \log \left( \frac{1}{1 + e^{-x}} \right) \\
+&= \log(1) - \log(1 + e^{-x}) \\
+&= -\log(1 + e^{-x}) \quad (\text{since } \log(1)=0)
+\end{align*}
+
+\solutionsec{Negative Log Sigmoid}
+
+\begin{align*}
+\log(1 - \sigma(x)) &= \log \left( 1 - \frac{1}{1 + e^{-x}} \right) \\
+&= \log \left( \frac{1 + e^{-x} - 1}{1 + e^{-x}} \right) \\
+&= \log \left( \frac{e^{-x}}{1 + e^{-x}} \right) \\
+&= \log \left( \frac{1}{e^x + 1} \right) = \log \sigma(-x)
+\end{align*}
+
+\solutionsec{Softmax vs Negative Sampling}
+
+\begin{enumerate}
+    \item[(a)] $\mathcal{L} = \mathbf{v}_e^\top \mathbf{v}_w - \log \sum_{w' \in V} \exp(\mathbf{v}_{w'}^\top \mathbf{v}_w)$
+    \item[(b)] In large vocabularies (e.g., $|V| > 100,000$), calculating the summation in the denominator is computationally expensive. SGNS reduces this to $k+1$ dot product operations, making training significantly faster.
+\end{enumerate}
+
+\solutionsec{Optimization Direction}
+
+Since $L(\theta) = -J(\theta)$, the gradients are related by:
+\[ \nabla_{\theta} L(\theta) = -\nabla_{\theta} J(\theta) \]
+In practice, we use Gradient Descent to minimize $L(\theta)$, which is equivalent to performing Gradient Ascent to maximize the likelihood $J(\theta)$.
+
+\end{document}

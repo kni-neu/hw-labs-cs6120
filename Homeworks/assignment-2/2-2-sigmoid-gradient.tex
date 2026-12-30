@@ -1,0 +1,19 @@
+Derive the gradient for the sigmoid function as defined in equation~\eqref{eq:sigmoid}. The solution to this question should be turned into Gradescope via PDF. This derivation can have $\sigma(\cdot)$ in it if need be. You can assume that both the input and outputs have the dimensions: $\textbf{x} \in \mathbb{R}^d$. The following relationships / properties should help you.\\
+
+\begin{itemize}
+    \item The chain rule: the gradient of a function $f$ of another function $g$ is the product of the gradients. Let $g(x) = z$, then we can write:
+    \begin{eqnarray}
+    \nabla_x \quad f (g (x) ) &=& z' \cdot f'(z) \nonumber
+    \end{eqnarray}
+
+    \item The derivative of an exponent is the exponent (times the derivative of the argument).
+    \begin{equation}
+        \nabla_x \quad e^x = e^x \nonumber
+    \end{equation}
+\end{itemize}
+
+Write your solution to:
+
+\begin{equation}
+    \frac{ \partial \sigma(z) }{\partial z} = ?? \nonumber
+\end{equation}

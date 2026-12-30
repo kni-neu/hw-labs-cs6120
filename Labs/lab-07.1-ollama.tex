@@ -1,0 +1,40 @@
+\documentclass[paper=a4, fontsize=11pt]{scrartcl} % A4 paper and 11pt font size
+
+\usepackage{multicol}
+
+\newcommand{\weekno}{11}
+\newcommand{\labno}{L07.1}
+\newcommand{\duedate}{March 29, 2027}
+\input{includes/lecture-notes}
+\author{
+    \textbf{LLM Serving and User Interface} \\ 
+}% INFORMATION
+
+\begin{document}
+\maketitle
+
+In this lab, we're going to serve our own Large Language Model with Ollama using the Streamlit front-end library. Large Language Models work best with GPUs because Transformers are computationally expensive. If you do not have one, feel free to procure a GPU node from \href{https://console.cloud.google.com/compute/instances}{Google Cloud Platform Virtual Machine}. Most of the material that you'll need can be found in \href{https://github.com/kni-neu/serving-llama}{this repository}, a containerized solution.\\
+
+Go ahead and procure a GPU machine, clone \href{https://github.com/kni-neu/serving-llama}{the provided repository}. The repository's README has instructions. Mainly it's \verb"./docker-startup build" and \verb"./docker-startup deploy". Go The instructions in the README comprises of the steps in each section that follow here. \\
+
+\section{Docker Containers} 
+
+Build the image (i.e., \verb"./docker-startup build"). You will need to install Docker in order to run this step. The image that this Docker container uses leverages \href{https://hub.docker.com/r/ollama/ollama}{an official Ollama Docker image}. \\
+
+\section{Serve Your LLM}
+
+The next command \verb"./docker-startup deploy(-gpu)" does quite a few things. You will notice that in the Dockerfile, there's a file called \verb"entrypoint.sh", which is a script that runs when the container starts. Running this file downloads the model that you wish to serve and then subsequently deploys the Streamlit application. The LLM that I am serving is the Llama 3 model, which is a bit dated. Choose another model from the list of available \href{https://ollama.com/search}{LLMs that are offered}. \\
+
+The Streamlit application is a front-end that plays nicely with Python. Feel free to add a few fields (maybe a nice picture) in \verb"app.py". This python file gets called every time you enter text into the prompt on the webpage. You can perhaps guess what \verb"st.sidebar" or \verb"st.caption" does. For more documentation and information, feel free to visit \href{http://streamlit.io}{Streamlit's website}. \\
+
+Deploy your LLM to Streamlit using \verb"./docker-startup deploy-gpu". Check to see if it's running on GPU with \verb"nvidia-smi". You should be able to navigate to the VM IP address (change the protocol from \verb"https" to \verb"http") at Port 8501 and see this screen: \\
+
+\includegraphics[width=\textwidth]{images/streamlit-llm-screen.png} \\
+
+It's not a pre-requisite in this lab for everything to run on the GPU, but you will definitely want to do so in your project, as latency is counted in the final grade of your project. To see whether or not the Chatbot is leveraging the GPU, feel free to open up another window on the machine and check \verb"nvidia-smi" when you've issued a query to the LLM.
+
+\section{Submit Your Lab}
+
+Let us know which LLM that you used and upload \verb"app.py" with a screenshot of the LLM in action to \href{http:gradescope.com}{Gradescope}.
+
+\end{document}

@@ -1,0 +1,116 @@
+\documentclass[paper=a4, fontsize=11pt]{scrartcl} % A4 paper and 11pt font size
+
+\usepackage{multicol}
+
+\newcommand{\weekno}{13}
+\newcommand{\labno}{T14}
+\newcommand{\duedate}{April 12, 2027}
+\input{includes/lecture-notes}
+\author{
+    \textbf{Agents with an Execution Environment} \\ 
+}% INFORMATION
+
+\begin{document}
+\maketitle
+
+\section*{Objective}
+The goal of this lab is to set up a self-hosted agent using \textbf{OpenClaw}. You will provision a virtual environment, install the OpenClaw execution framework, and bridge it to a Telegram account to allow for remote agentic interactions.
+
+\section*{Step 1: Telegram Account Setup}
+To interact with your agent via messaging, you need an active Telegram account.
+\begin{itemize}
+    \item Install the Telegram app on your mobile device or desktop.
+    \item Register using a valid phone number.
+\end{itemize}
+
+\section*{Step 2: Provisioning the Execution Environment}
+OpenClaw requires a Linux environment to run commands and manage tools.
+\begin{enumerate}
+    \item Navigate to the \textbf{Google Cloud Console (GCP)}.
+    \item Create a new Virtual Machine (VM) instance (e2-medium is recommended).
+    \item Ensure you have SSH access to the instance and that outgoing traffic is allowed.
+    \item Run the following command in your VM terminal to install the OpenClaw CLI:
+    \begin{verbatim}
+    curl -fsSL https://openclaw.ai/install.sh | bash
+    \end{verbatim}
+\end{enumerate}
+
+\section*{Step 3: API Configuration \& Custom JSON Setup}
+OpenClaw defaults to OpenAI. However because we have Google credits and for better stability and feature support, we will configure it to use Gemini via a custom JSON configuration.
+
+\begin{enumerate}
+    \item \textbf{Obtain API Keys:} There are several open LLM options that you can use, but you'll need an API key to call them. Alternatively, you can use your own if you're far enough in your project. Here are the steps to configure to access an LLM.
+    \begin{enumerate}
+        \item Log in to \href{https://console.cloud.google.com/vertex-ai/studio/settings/api-keys}{Google Vertex AI}, and select API Keys to generate your own.
+        \item Log in to the \textbf{Google AI Studio} console with your project and create a new Secret Key: \href{https://aistudio.google.com/api-keys}{Google's AI Studio}
+        \item You may also need additional keys. There are a handful of sites that provide free API keys for limited usage. One that you can try is: \href{https://openrouter.ai/workspaces/default/keys}{OpenRouter.AI}
+    \end{enumerate}
+    You may wish to specify several LLM models, where you can add fallbacks in case you become rate limited.
+    \item \textbf{Review Reference Configuration:} The main file that you create when installing OpenClaw is the json configuration file. You'll need to edit it for any new tool that you'd like to provide it.
+    \begin{itemize}
+        \item The file is located at: \verb".openclaw/openclaw.json"
+        \item Feel free to take a look at my \href{https://course.ccs.neu.edu/cs6120sp27/data/openclaw/openclaw.json}{openclaw.json} file. (Don't copy it; it's only a reference.)
+    \end{itemize}
+    \item \textbf{Edit the Credentials:} Open the file to insert your specific API keys:\\
+    \texttt{nano .openclaw/openclaw.json}
+    \item \textbf{Update the Model Provider:} Inside the file, ensure the \texttt{"provider"} is set to \texttt{"google"} and paste your key into the \texttt{"api\_key"} field. 
+    \item \textbf{Verify Schema:} OpenClaw is strict about JSON formatting. You can verify your file is valid by running:
+    \texttt{openclaw config doctor}
+\end{enumerate}
+
+\section*{Step 4: Connecting to Messaging Channels}
+To link OpenClaw to Telegram, you must first create a bot identity:
+\begin{enumerate}
+    \item Open Telegram and search for \textbf{@BotFather}.
+    \item Send the command \texttt{/newbot} and follow the prompts to name your bot.
+    \item Copy the \textbf{API Token} provided by @BotFather.
+    \item In your VM terminal, run: \texttt{openclaw channels add}
+    \item Select \textbf{Telegram} and paste your API Token when prompted.
+    \item Verify the connection with: \texttt{openclaw channels list}
+\end{enumerate}
+\begin{center}
+\includegraphics[scale=0.5]{Labs/images/bot-message.png}    
+\end{center}
+
+Take a look at your \verb".openclaw/openclaw.json" file. If you were added to a group, your configuration should look like the following, where the groups are denoted by the numbers starting with 512 below.
+
+\begin{verbatim}
+  "channels": {
+    "telegram": {
+      "enabled": true,
+      "dmPolicy": "pairing",
+      "botToken": "<your-token>",
+      "groups": {
+        "-5121088395": {
+          "requireMention": false,
+          "groupPolicy": "open"
+        }
+      },
+      "groupAllowFrom": [
+        "-5121088395"
+      ],
+      "groupPolicy": "allowlist",
+      "streaming": "partial"
+    }
+  },
+\end{verbatim}
+
+Try chatting with your bot. You may get something that looks like this:
+
+\begin{verbatim}
+OpenClaw: access not configured.
+Your Telegram user id: XXXXXXXX
+Pairing code: XXXXXXXX
+Ask the bot owner to approve with:
+openclaw pairing approve telegram XXXXXXX
+\end{verbatim}
+
+This just means you will need to pair your OpenClaw account with the telegram account. You can do so with: \\
+
+\verb"openclaw pairing approve telegram XXXXXXX"
+
+\section*{Exercise}
+Once connected, message your new bot on Telegram and ask it:
+\textit{"Check the disk usage on my server and tell me if I'm running out of space."} Then, join ask course staff to join the group, noting the name of your ClawBot. 
+
+\end{document}

@@ -1,0 +1,88 @@
+\documentclass[paper=a4, fontsize=11pt]{scrartcl} % A4 paper and 11pt font size
+
+\usepackage{multicol}
+\usepackage{subcaption}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+
+\newcommand{\weekno}{11}
+\newcommand{\quizno}{5}
+\newcommand{\duedate}{March 23, 2026}
+\author{
+    \textbf{Practice Quiz 5 - Advanced Sequence Modeling}
+}
+
+\input{Practice/includes/quiz-template}
+
+\begin{document}
+\maketitle
+\vspace{-1cm}
+
+\textbf{Instructions:} Closed book. No calculators. Show all work.  
+All probabilities are given in standard (not log) space unless stated otherwise.
+
+\vspace{1em}
+
+%------------------------------------------------
+Consider a simplified linear recurrent neural network: \(h_k = W h_{k-1} \) where \(h_k \in \mathbb{R}^d \) and \(W \in \mathbb{R}^{d \times d} \). Let's say that the true parameter $ W $ matrix can be represented as:
+\begin{equation}
+W = \left(\begin{matrix}
+2.0 & 0 \\
+0 & 0.5
+\end{matrix} \right) \label{eq:W-matrix}
+\end{equation}
+
+\section*{Problem 1: Matrix Properties}
+With the $ W $ defined in~\eqref{eq:W-matrix} where $ W_{ij} = 0 $ for $ i \neq j $, derive an expression for the $ (i,j)^{\text{th}} $ component of the gradient $ \frac{\partial h_K^{(i)}}{\partial h_0^{(j)}} $ in terms of $ K $.
+\vspace{4em}
+
+\section*{Problem 2: Directional Behavior}
+Describe what happens to the vector gradient $ \frac{\partial h_K}{\partial h_0} $ as $ K \to \infty $.
+\vspace{4em}
+
+\section*{Problem 3: The Identity Case}
+Suppose $ W = I $ (the identity matrix).
+\begin{enumerate}
+    \item What is the value of $ \lambda $ in this case?
+    \item Provide the exact expression for $ h_K $ in terms of $ h_0 $.
+    \item Does this system exhibit vanishing or exploding gradients?
+\end{enumerate}
+\vspace{4em}
+
+\section*{Problem 4: Scalar Simplification}
+Assume $ d=1 $ (so $ W, h $ are scalars). Let $ h_k = w h_{k-1} $ and $ w = 0.5 $.
+\begin{enumerate}
+    \item Calculate the ratio $ \frac{h_{10}}{h_0} $.
+    \item If we want to ensure $ h_K $ does not drop below $ 1\% $ of $ h_0 $, what is the maximum allowable value for $ K $?
+\end{enumerate}
+\vspace{4em}
+
+
+
+
+\newpage
+
+%------------------------------------------------
+\section*{Solutions}
+
+\subsection*{Problem 1 Solutions}
+
+In a linear RNN, $h_T = W^T h_0$. For a diagonal matrix $W$, this separates into $h_T^{(i)} = \lambda_i^T h_0^{(i)}$. 
+The partial derivative is: $\mathbf{\frac{\partial h_T^{(i)}}{\partial h_0^{(i)}} = \lambda_i^T}$.
+
+\subsection*{Problem 2 Behavior:}
+
+As $T \to \infty$:
+\begin{itemize}
+    \item In the first dimension ($i=1$), the gradient component $\mathbf{2.0^T}$ \textbf{explodes}.
+    \item In the second dimension ($i=2$), the gradient component $\mathbf{0.5^T}$ \textbf{vanishes}.
+\end{itemize}
+The gradient vector norm explodes overall, but the vector itself becomes increasingly aligned with the first axis as the second component disappears.
+
+\subsection*{Problem 3 Solutions}
+(1) $\lambda = 1$. (2) $h_K = h_0$. (3) Neither; the gradient remains constant.
+
+\subsection*{Problem 4 Solutions}
+(1) $0.5^{10} \approx 0.00097$. (2) $0.5^K \ge 0.01 \implies K \le \frac{\log(0.01)}{\log(0.5)} \approx 6.64$, so $K_{max} = 6$.
+
+\end{document}

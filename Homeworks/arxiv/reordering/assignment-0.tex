@@ -1,0 +1,161 @@
+\documentclass[paper=a4, fontsize=11pt]{scrartcl} % A4 paper and 11pt font size
+\usepackage{multicol}
+\usepackage{enumitem,amssymb}
+
+\newcommand{\weekno}{0}
+\newcommand{\assignment}{0}
+\newcommand{\duedate}{January 16, 2025 }
+\input{includes/hw-template}
+\author{
+    \textbf{YOUR NAME + LDAP}
+}% INFORMATION
+
+% Needed to create checklist
+\newlist{todolist}{itemize}{2}
+\setlist[todolist]{label=$\square$}
+
+
+\begin{document}
+\maketitle
+
+In this assignment, we will develop a \emph{word completion} autocomplete system that assists creative writing by suggesting words, phrases, or even entire sentences based on the style, genre, or theme of Shakespeare. To do so, we'll need the complete works of Shakespeare from Project Gutenberg, which is available at \href{https://course.ccs.neu.edu/cs6120s25/data/shakespeare/}{our website with slight modifications}. When you've finished with this assignment, turn in your code and its artifacts on Gradescope. Your checklist:
+
+\begin{itemize}
+    \item Python file named \verb"autocomplete.py", with the following functions
+    \begin{todolist}
+        \item Your solution in Q\ref{sec:setup-preprocessing}: \verb"read_vocabulary"
+        \item Your final solution in Q\ref{sec:autocomplete}: \verb"autocomplete"
+    \end{todolist}
+\end{itemize}
+
+\section{Setup and Preprocessing}
+\label{sec:setup-preprocessing}
+
+In this question, we will do all the text processing that will enable us to work on the common problem of auto-completing words. \\
+
+Download the data. If you're working in Google Colab, you can do so using the \verb"!" magick - \verb"!<command>", which allows you to use Linux commands in the cell. In this case, the linux command is \verb"wget --no-check-certificate". In an execution cell, the following command will download the data to a local folder in the workspace:
+
+{\scriptsize
+\begin{verbatim}
+!wget --no-check-certificate https://course.ccs.neu.edu/cs6120s25/data/shakespeare/shakespeare-edit.txt
+\end{verbatim}
+}
+
+Look for the download in your workspace from Project Gutenberg that is called \verb"shakespeare-edit.txt", the complete works, including sonnets, of William Shakespeare. \\
+
+Write a function that:
+
+\begin{itemize}
+    \item reads in the data through UTF-8
+    \item removes all punctuation
+    \item lower-cases every letter
+    \item splits by space to create all words
+    \item removes numerical digits
+    \item returns a list of unique words ordered by their frequency (most frequent to least)
+\end{itemize}
+
+The function signature should look like this: \\
+
+{\small
+\begin{verbatim}
+def read_vocabulary(filename):
+  """
+  Reads in a given file specified by "filename" and processes it 
+  by removing punctuation, forcing lowercase, splits into 
+  individual words, and removes the numbers that might appear in
+  the text.
+
+  Args:
+    filename: the name of the file to be processed
+
+  Returns:
+    A list of words in the order in which they appeared in the 
+    text.
+  """
+  % <YOUR-CODE_HERE>
+  return []
+\end{verbatim}
+}
+
+The result of the above should produce a list with words in the order by which they appeared in the text. 
+
+\begin{verbatim}
+['the',
+ 'and',
+ 'i',
+ '...']
+\end{verbatim}
+
+\section{Autocomplete}
+\label{sec:autocomplete}
+
+In this question, we will write the function \verb"autocomplete", which takes a string prefix and the \verb"word_list" that you have created in the last function. Because this course is about its applications in practice, can you make your solution efficient? The function signature is as follows:
+
+\begin{verbatim}
+def autocomplete(prefix, word_list):
+  """
+  Returns a list of words starting with the given prefix.
+
+  Args:
+    prefix: The prefix to search for.
+    word_list: A list of words sorted by their frequency of occurrence.
+
+  Returns:
+    A list of ten most-common words starting with the prefix.
+  """
+
+  return []
+\end{verbatim}
+
+\noindent\rule{\linewidth}{0.4pt}
+\vspace{0.15mm}
+
+{\Large \textbf{Testing Out Your Code}} \\
+\noindent\rule{\linewidth}{0.4pt}
+\vspace{0.5mm}
+
+
+Test your functions out in real-time. You can do that in a number of ways. For example, if you are in Google Colab, the following code will create a text box that updates everytime you enter a character:
+
+\begin{verbatim}
+import ipywidgets as widgets
+from IPython.display import display
+
+def on_value_change(change):
+  prefix = change['new']
+  suggestions = autocomplete(prefix, word_list)
+  if suggestions:
+    with output:
+      output.clear_output()
+      print("Suggestions:")
+      for word in suggestions:
+        print(word)
+  else:
+    with output:
+      output.clear_output()
+      print("No suggestions found.")
+
+text = widgets.Text()
+output = widgets.Output()
+
+display(text, output)
+text.observe(on_value_change, names='value')
+\end{verbatim}
+
+Or, if you would like to get a head start on making an app, the following code will create a real-time \href{streamlit.io}{streamlit} app:
+
+\begin{verbatim}
+import streamlit as st
+from st_keyup import st_keyup
+
+def main():
+    # Notice value updates after every key press
+    st.title("Autocomplete App")
+    query = st_keyup("Enter a value", debounce=500, key="0")
+    suggestions = autocomplete_help(query)
+    st.write(suggestions)
+\end{verbatim}
+
+You would need the \verb"streamlit" and \verb"st_keyup" libraries. You can install with \verb"pip".
+
+\end{document}

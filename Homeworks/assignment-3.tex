@@ -1,0 +1,180 @@
+\documentclass[paper=a4, fontsize=11pt]{scrartcl} % A4 paper and 11pt font size
+\usepackage{multicol}
+\usepackage{enumitem,amssymb}
+
+\newcommand{\weekno}{4}
+\newcommand{\assignment}{3}
+\newcommand{\duedate}{February 22, 2027}
+\input{includes/hw-template}
+\author{
+    \textbf{Name and Student E-mail}
+}% INFORMATION
+
+% Needed to create checklist
+\newlist{todolist}{itemize}{2}
+\setlist[todolist]{label=$\square$}
+
+
+\begin{document}
+\maketitle
+
+Autocorrect is a productivity tool that helps you quickly adjust any user spelling mistakes in typing, tapping, or taking dictation. For example, if you type in the word \textbf{I am lerningg}, chances are very high that you meant to write \textbf{learning}. You use auto-correct every day on your cell phone and computer. In this assignment, you will implement the base algorithm that underlies some modern applications today. Of course, your implementation differs from production applications as they have been optimized with improvements and heuristics throughout the years. But it is still good \verb":-)" The following questions will give us some hands-on experience with \emph{autocorrect}. \\ 
+
+In particular, you will need to (1) get a word count given a corpus, (2) get a word probability in the corpus, (3) manipulate and edit strings, (4) filter strings according to certain criteria, and (5) implement the minimum edit distance to compare strings, find the optimal path for the edits. These steps are broken up into three questions in this homework, and you will fill out this \href{https://course.ccs.neu.edu/cs6120sp27/python/assignment3.py}{code template}. At its heart, we will be implementing a \emph{dynamic programming} solution, the basis of many computer science problems that are complex in nature. Feel free to test your solution out using the \href{https://course.ccs.neu.edu/cs6120sp27/data/shakespeare/shakespeare-edit.txt}{full Shakespeare Data}, called \verb"shakespeare-edit.txt", which you can download at \href{https://course.ccs.neu.edu/cs6120sp27/data/shakespeare/}{the course website}. There, you will also find \href{https://course.ccs.neu.edu/cs6120sp27/data/shakespeare/shakespeare-7k.txt}{unit test data} in the file \verb"shakespeare-7k.txt", which can help you sanity check your code.
+
+\section{Download and Process the Data}
+
+Implement the function \verb"process_data" which
+
+\begin{enumerate}
+    \item Reads in a corpus (text file)
+    \item Changes everything to lowercase
+    \item Returns the dictionary of words and probability of occurrence
+\end{enumerate}
+
+Your vocabulary should include instances where there are numbers as these are used within the text. If you filter out too many characters, the unit tests will not work. The function signature looks like the following.
+
+{\small
+\begin{verbatim}
+def process_data(file_name):
+    """
+    Input:
+        filename: A file_name which is found in your current 
+                  directory. You just have to read it in.
+    Output:
+        wordprobs: a dictionary where keys are all the processed
+                    lowercase words and the values are the frequency
+                    that it occurs in the corpus (text file you read).
+\end{verbatim}
+}
+
+For all words $\{ w_i \}$, the above function signature outlines how we arrive at the dictionary of $w_i \rightarrow P(w_i)$, where the probability of $w_i$ appearing is $P(w_i)$.
+
+\section{Identifying Probable Words}
+
+% Now that you have computed $P(w_i)$ for all the words in the corpus, you will write a few functions to manipulate strings so that you can edit the erroneous strings and return the right spellings of the words. In this section, you will implement four functions:
+%
+% \begin{itemize}
+%     \item \verb"delete_letter": given a word, it returns all the possible strings that have \textbf{one character removed}.
+%     \item \verb"switch_letter": given a word, it returns all the possible strings that have \textbf{two adjacent letters switched}.
+%     \item \verb"replace_letter": given a word, it returns all the possible strings that have \textbf{one character replaced by another different letter}.
+%     \item \verb"insert_letter": given a word, it returns all the possible strings that have an \textbf{additional character inserted}.
+% \end{itemize}
+
+We identify four possible edits to our word in seeing which other words are most similar. That is, there are four ways we can operate on a string through its characters in order to change a word. These are:
+
+\begin{itemize}
+    \item \verb"delete_letter": given a word, we can change it by \textbf{removing one character}.
+    \item \verb"switch_letter": given a word, we can change it by \textbf{switching two adjacent characters}.
+    \item \verb"replace_letter": given a word, we can \textbf{replace one character by another different letter}.
+    \item \verb"insert_letter": given a word, \textbf{we can insert an additional character}.
+\end{itemize}
+
+Taking advantage of lazy evaluation and other computational tricks, write a function that determines all the possible words that are of a distance of exactly \emph{two} edits away. These words must appear in your corpus and they must be ordered according to their overall probability (calculated in the prior question.) \\
+
+The function signature looks like this:
+
+{\small
+\begin{verbatim}
+def probable_substitutes(word, probs, maxret = 10):
+    """
+    Input:
+        word - The misspelled word
+        probs - A dictionary of word --> prob
+        maxret - Maximum number of words to return
+    Returns:
+        [(word1, prob1), ... ]
+    """
+\end{verbatim}
+}
+
+\section{Computing the Minimum Edit Distance}
+
+Now that you have implemented your auto-correct, how do you evaluate the similarity between two strings? For example: 'waht' and 'what'. Also how do you efficiently find the shortest path to go from the word, 'waht' to the word 'what'? You will implement a dynamic programming system that will tell you the minimum number of edits required to convert a string into another string. \\
+
+Implement the minimum edit distance function with the following function signature.
+
+{\small
+\begin{verbatim}
+def min_edit_distance(source, target, ins_cost = 1, 
+                      del_cost = 1, rep_cost = 2):
+    '''
+    Input:
+        source: starting string
+        target: ending string
+        ins_cost: integer representing insert cost
+        del_cost: integer representing delete cost
+        rep_cost: integer representing replace cost
+    Output:
+        D: matrix of size (len(source)+1 , len(target)+1) 
+           with minimum edit distances
+        med: the minimum edit distance required to convert
+             source to target
+    '''
+\end{verbatim}
+}
+
+Recall in class the creation of the matrix of edit distances. We can build this matrix by starting out with the following initialization:
+
+\begin{align}
+D[0,0] &= 0 \nonumber \\
+D[i,0] &= D[i-1,0] + del\_cost(source[i]) \nonumber \\
+D[0,j] &= D[0,j-1] + ins\_cost(target[j]) \nonumber \\ \nonumber
+\end{align}
+
+Subsequently, the dynamic programming problem can build the matrix entries with the following per cell operations:
+
+\begin{align}
+ \nonumber  \\
+D[i,j] =min
+\begin{cases}
+D[i-1,j] + del\_cost\\
+D[i,j-1] + ins\_cost\\
+D[i-1,j-1] + \left\{\begin{matrix}
+rep\_cost; & if src[i]\neq tar[j]\\
+0 ; & if src[i]=tar[j]
+\end{matrix}\right.
+\end{cases}
+\nonumber
+\end{align}
+
+\section{Tokenization}
+
+Understanding how text is segmented into discrete tokens is critical for both classical NLP pipelines and modern language models. In this question, you will analyze subword tokenization by walking through a simple **Byte Pair Encoding (BPE)** algorithm step-by-step.
+
+\subsection*{Algorithm Background}
+Given a corpus, BPE initializes its vocabulary with individual characters (plus an end-of-word symbol `</w>`). It iteratively counts all adjacent pairs of symbols and merges the most frequent pair into a new single symbol until reaching a target vocabulary size or specified merge limit.
+
+\subsection*{Your Task}
+Implement the function \texttt{bpe\_learn\_merges} which takes a raw string corpus and computes the top $k$ BPE merge operations.
+
+{\small
+\begin{verbatim}
+def learn_word_merges(corpus, num_merges=5):
+    '''
+    Input:
+        corpus: string containing space-separated words
+        num_merges: integer specifying how many merge operations to learn
+    Output:
+        merges: list of tuples (pair_symbol_1, pair_symbol_2) ordered by 
+                learning sequence
+        vocab: dict of final vocabulary tokens and their frequencies
+    '''
+\end{verbatim}
+}
+
+\subsection*{Requirements \& Edge Cases:}
+\begin{enumerate}
+    \item Treat each word in \texttt{corpus} independently and append \texttt{</w>} to denote end-of-word bound.
+    \item At each iteration, count frequencies across all symbol pairs.
+    \item Tie-breaking rule: if multiple pairs share the maximum frequency, choose the pair that appears first lexicographically.
+\end{enumerate}
+
+
+\vspace{0.75cm}
+{\normalfont\LARGE\bfseries Submission Instructions}
+\vspace{0.25cm}
+
+Submit your Python file with the above function signatures called \verb"assignment3.py" to \href{gradescope.com}{Gradescope}. 
+
+\end{document}

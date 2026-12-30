@@ -1,0 +1,118 @@
+\documentclass[paper=a4, fontsize=11pt]{scrartcl} % A4 paper and 11pt font size
+\usepackage{multicol}
+\usepackage{enumitem,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta}
+% \usetikzlibrary{arrows.meta}
+
+\newcommand{\weekno}{5}
+\newcommand{\quizno}{5}
+\newcommand{\duedate}{February 23, 2026 }
+\input{Practice/includes/quiz-template}
+% \author{
+%     \vspace{-3cm}
+% }% INFORMATION
+
+% Needed to create checklist
+\newlist{todolist}{itemize}{2}
+\setlist[todolist]{label=$\square$}
+
+
+\begin{document}
+\maketitle
+\vspace{-2.5cm}
+
+\section{Viterbi Decoding}
+
+Consider a Hidden Markov Model (HMM) with two hidden states $S=\{N,V\}$ corresponding to Noun and Verb. 
+
+\subsection*{Parameters}
+\begin{itemize}
+    \item \textbf{Initial state distribution:} $\pi(N)=0.6, \pi(V)=0.4$
+    \item \textbf{Transition probabilities ($A$):}
+    \[ A = \begin{pmatrix} & N & V \\ N & 0.7 & 0.3 \\ V & 0.4 & 0.6 \end{pmatrix} \]
+    \item \textbf{Emission probabilities ($B$):}
+    \[ B = \begin{pmatrix} & \text{time} & \text{flies} \\ N & 0.5 & 0.2 \\ V & 0.3 & 0.8 \end{pmatrix} \]
+\end{itemize}
+
+\textbf{Observation sequence:} ``time flies''
+
+\subsection*{Viterbi Trellis Diagram}
+\begin{center}
+\begin{tikzpicture}[x=4cm, y=2.5cm, >=Stealth, thick]
+    % --- NODES (Explicit Coordinates) ---
+    % t=1 Column
+    \node[circle, draw, minimum size=1cm] (N1) at (0,1) {N};
+    \node[circle, draw, minimum size=1cm] (V1) at (0,0) {V};
+    
+    % t=2 Column
+    \node[circle, draw, minimum size=1cm] (N2) at (1,1) {N};
+    \node[circle, draw, minimum size=1cm] (V2) at (1,0) {V};
+
+    % --- LABELS ---
+    \node[above=0.5cm of N1] {\textbf{t=1 (time)}};
+    \node[above=0.5cm of N2] {\textbf{t=2 (flies)}};
+
+    % Initial Probabilities (Arrows coming from the left)
+    \draw[<-] (N1.west) -- ++(-0.8,0) node[left] {$\pi(N)=0.6$ };
+    \draw[<-] (V1.west) -- ++(-0.8,0) node[left] {$\pi(V)=0.4$ };
+
+    % --- TRANSITIONS ---
+    % From N1
+    \draw[->] (N1) -- (N2) node[midway, above] {0.7 };
+    \draw[->] (N1) -- (V2) node[midway, pos=0.3, sloped, above] {0.3 };
+    
+    % From V1
+    \draw[->] (V1) -- (N2) node[midway, pos=0.3, sloped, below] {0.4 };
+    \draw[->] (V1) -- (V2) node[midway, below] {0.6 };
+
+    % --- VITERBI SCORES (Blue Text) ---
+    \node[below=0.2cm of N1, blue] {$\delta_1=0.30$};
+    \node[below=0.2cm of V1, blue] {$\delta_1=0.12$};
+    \node[below=0.2cm of N2, blue] {$\delta_2=0.042$};
+    \node[below=0.2cm of V2, blue] {$\delta_2=0.072$};
+\end{tikzpicture}
+\end{center}
+
+\setcounter{section}{0}
+\section{Solution}
+
+\subsubsection*{(a) Initialization ($t=1$, Observation: ``time'')}
+Compute $\delta_1(s) = \pi(s) \cdot B_s(O_1)$:
+\begin{itemize}
+    \item $\delta_1(N) = 0.6 \times 0.5 = 0.30$
+    \item $\delta_1(V) = 0.4 \times 0.3 = 0.12$
+\end{itemize}
+
+\subsubsection*{(b) Recursion ($t=2$, Observation: ``flies'')}
+Compute $\delta_2(s) = \max_{s'} [\delta_1(s') \cdot A_{s's}] \cdot B_s(O_2)$:
+\begin{itemize}
+    \item \textbf{State N:} $\max(0.30 \cdot 0.7, 0.12 \cdot 0.4) \cdot 0.2 = \max(0.21, 0.048) \cdot 0.2 = 0.042$. (Prev State: $N$)
+    \item \textbf{State V:} $\max(0.30 \cdot 0.3, 0.12 \cdot 0.6) \cdot 0.8 = \max(0.09, 0.072) \cdot 0.8 = 0.072$. (Prev State: $N$)
+\end{itemize}
+
+\subsubsection*{(c) Backtrace}
+The highest score at $t=2$ is $\delta_2(V) = 0.072$. Following the backpointer to $t=1$, the most likely sequence is \textbf{N $\rightarrow$ V}.
+
+\vspace{2cm}
+
+\section{Vanishing Gradients in RNNs}
+
+Consider a simplified linear RNN: $h_{t}=Wh_{t-1}$ where $h_{t}\in\mathbb{R}^{d}$ and $W \in \mathbb{R}^{d \times d}$. No nonlinearity is applied. The spectral norm is $||W||_{2}=\lambda$.
+
+\setcounter{section}{1}
+\section{Solution}
+
+\subsubsection*{(a) Gradient Expression}
+Derive $\frac{\partial h_T}{\partial h_0}$:
+Since $h_T = W h_{T-1} = W(W h_{T-2}) = W^T h_0$, the gradient is:
+\[ \frac{\partial h_T}{\partial h_0} = W^T \]
+
+\subsubsection*{(b) Behavior as $T \rightarrow \infty$}
+\begin{itemize}
+    \item $\lambda < 1$: \textbf{Vanishes} (The gradient norm approaches 0).
+    \item $\lambda = 1$: \textbf{Remains constant} (The gradient norm remains stable).
+    \item $\lambda > 1$: \textbf{Explodes} (The gradient norm approaches $\infty$).
+\end{itemize}
+
+\end{document}

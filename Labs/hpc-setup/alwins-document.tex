@@ -1,0 +1,204 @@
+\documentclass[paper=a4, fontsize=11pt]{scrartcl}
+
+\newcommand{\weekno}{2}
+\newcommand{\labno}{--}
+\newcommand{\duedate}{January 25, 2027}
+
+\usepackage[top=1in, bottom=1.5in, left=1in, right=1in]{geometry}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{extramarks}
+\usepackage[usenames,dvipsnames]{color}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{courier}
+\usepackage{amsmath}
+\usepackage[super]{nth}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{colortbl}
+
+\usepackage[english]{babel}
+\usepackage{amsmath,amsfonts,amsthm}
+
+\usepackage{hyperref}
+\hypersetup{
+  colorlinks   = true,
+  urlcolor     = blue,
+  linkcolor    = blue,
+  citecolor   = red
+}
+
+\pagestyle{fancyplain}
+\fancyhead{}
+\fancyfoot[L]{}
+\fancyfoot[C]{}
+\fancyfoot[R]{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+\setlength{\headheight}{13.6pt}
+
+\setlength\parindent{0pt}
+
+\DeclareFixedFont{\ttb}{T1}{txtt}{bx}{n}{8}
+\DeclareFixedFont{\ttm}{T1}{txtt}{m}{n}{8}
+
+\definecolor{dkgreen}{rgb}{0,0.6,0}
+\definecolor{gray}{rgb}{0.5,0.5,0.5}
+\definecolor{mauve}{rgb}{0.58,0,0.82}
+\definecolor{codegray}{rgb}{0.95,0.95,0.95}
+
+\lstset{
+    columns=flexible,
+    aboveskip=5mm,
+    belowskip=5mm,
+    keepspaces=true,
+    showstringspaces=false,
+    basicstyle=\ttfamily\small,
+    commentstyle=\color{gray},
+    keywordstyle=\color{black},
+    stringstyle=\color{black},
+    backgroundcolor=\color{codegray},
+    frame=single,
+    breaklines=true
+}
+
+\usepackage{eso-pic}
+\newcommand\AtPageUpperRight[1]{\AtPageUpperLeft{%
+   \makebox[\paperwidth][r]{#1}}}
+
+\newcommand{\horrule}[1]{\rule{\linewidth}{#1}}
+
+\title{	
+\normalfont \normalsize
+\textsc{Northeastern University, Khoury College of Computer Science} \\ [25pt]
+\horrule{0.5pt} \\[0.4cm]
+\huge CS 6120 Natural Language Processing \\ 
+\Large \textbf{HPC Quick Start Guide} \\
+\horrule{2pt} \\[0.2cm]
+}
+
+\author{
+    \textbf{Explorer Cluster with GPU Access}
+}
+
+\AddToShipoutPictureBG*{%
+  \AtPageUpperRight{\raisebox{-\height}{\includegraphics[width=3cm]{../images/logo}}}}
+
+\date{}
+
+\begin{document}
+\maketitle
+\vspace{-0.7cm}
+
+\section{First Time Setup}
+
+\begin{enumerate}
+\item \textbf{Login to Explorer}
+\begin{lstlisting}[language=bash]
+ssh your.username@login.explorer.northeastern.edu
+\end{lstlisting}
+
+\item \textbf{Navigate to your directory}
+\begin{lstlisting}[language=bash]
+cd /courses/CS6120.202630/students/your.username
+\end{lstlisting}
+\end{enumerate}
+
+\section{Using GPUs}
+
+\begin{enumerate}
+\item \textbf{Request a GPU node:}
+\begin{lstlisting}[language=bash]
+srun -p courses-gpu --gres=gpu:1 --time=4:00:00 --pty /bin/bash
+\end{lstlisting}
+
+\item \textbf{Verify GPU access:}
+\begin{lstlisting}[language=bash]
+nvidia-smi
+\end{lstlisting}
+
+\item \textbf{Run your code:}
+\begin{lstlisting}[language=bash]
+# Option 1: Direct Python
+python assignment7.py
+
+# Option 2: With container (recommended)
+apptainer exec --nv pytorch.sif python assignment7.py
+\end{lstlisting}
+
+\item \textbf{Exit when done:}
+\begin{lstlisting}[language=bash]
+exit
+\end{lstlisting}
+\end{enumerate}
+
+\section{Using Containers (Recommended)}
+
+\begin{enumerate}
+\item \textbf{Pull a container (one time):}
+\begin{lstlisting}[language=bash]
+cd /courses/CS6120.202630/students/your.username
+apptainer pull pytorch.sif docker://pytorch/pytorch:latest
+\end{lstlisting}
+
+\item \textbf{Run with GPU:}
+\begin{lstlisting}[language=bash]
+apptainer exec --nv pytorch.sif python your_code.py
+\end{lstlisting}
+
+\item \textbf{Docker → Apptainer translation:}
+\begin{itemize}
+    \item \texttt{docker run image} $\rightarrow$ \texttt{apptainer run image.sif}
+    \item \texttt{docker run --gpus all} $\rightarrow$ \texttt{apptainer run --nv image.sif}
+    \item \texttt{docker -v /host:/container} $\rightarrow$ \texttt{apptainer -B /host:/container}
+\end{itemize}
+\end{enumerate}
+
+\section{For Labs}
+
+\begin{enumerate}
+\item \textbf{Lab 2 (Docker):} Use \texttt{apptainer} commands instead of \texttt{docker}
+
+\item \textbf{Lab 6 (Jupyter+GPU):} Use Open OnDemand at \texttt{ood.explorer.northeastern.edu}
+\begin{itemize}
+    \item Interactive Apps $\rightarrow$ JupyterLab
+    \item Partition: \texttt{courses-gpu}, GPU: 1
+\end{itemize}
+
+\item \textbf{Lab 7 (Word2Vec):} Use regular compute node
+\begin{lstlisting}[language=bash]
+srun -p courses --time=2:00:00 --pty /bin/bash
+\end{lstlisting}
+\end{enumerate}
+
+\section{Important Notes}
+
+\begin{enumerate}
+\item \textbf{Time limits:} Max 8 hours on courses-gpu
+
+\item \textbf{Always exit:} Others are waiting for GPUs
+
+\item \textbf{One GPU per student:} Max 1 concurrent job
+
+\item \textbf{Check your running jobs:}
+\begin{lstlisting}[language=bash]
+squeue -u your.username
+\end{lstlisting}
+
+\item \textbf{Cancel a job:}
+\begin{lstlisting}[language=bash]
+scancel <job_id>
+\end{lstlisting}
+\end{enumerate}
+
+\section{Getting Help}
+
+\begin{enumerate}
+\item \textbf{HPC Technical Issues:} \href{mailto:rchelp@northeastern.edu}{rchelp@northeastern.edu}
+
+\item \textbf{HPC Documentation:} \url{https://rc-docs.northeastern.edu}
+\end{enumerate}
+
+\end{document}

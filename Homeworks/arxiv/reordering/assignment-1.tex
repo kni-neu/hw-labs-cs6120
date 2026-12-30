@@ -1,0 +1,223 @@
+\documentclass[paper=a4, fontsize=11pt]{scrartcl} % A4 paper and 11pt font size
+\usepackage{multicol}
+\usepackage{enumitem,amssymb}
+
+\newcommand{\weekno}{1}
+\newcommand{\assignment}{1}
+\newcommand{\duedate}{January 27, 2025 }
+\input{includes/hw-template}
+\author{
+    \textbf{YOUR NAME + LDAP}
+}% INFORMATION
+
+% Needed to create checklist
+\newlist{todolist}{itemize}{2}
+\setlist[todolist]{label=$\square$}
+
+
+\begin{document}
+\maketitle
+
+In this homework, we will be building a neural network from scratch, starting from logistic regression to a two layer neural network. In Python, the only library we will need is \verb"numpy". 
+
+There will be two components to turn in for this homework, which can be uploaded via Gradescope: 
+
+\begin{enumerate}
+    \item A PDF with all the theoretical solutions in Q\ref{sec:grad-logreg}
+    \item Python code (\verb"hw1.py") that implements the solutions in Q\ref{sec:implement_logreg} and Q\ref{sec:implement-all}
+\end{enumerate}
+
+%%%%%%%%%%%%%%%%%%%%
+\section{Logistic Regression}
+%%%%%%%%%%%%%%%%%%%%
+
+\label{sec:implement_logreg}
+
+In this question, your answer will be in Python and submitted via Gradescope. You will implement a function that computes the logistic regression, where the function is defined with parameters $W \in \mathbb{R}^{\ell \times d}$ and $\textbf{b} \in \mathbb{R}^d$ and inputs and outputs $\textbf{x} \in \mathbb{R}^d$ and $\textbf{y} \in \mathbb{R}^\ell$
+
+\begin{eqnarray}
+    \textbf{y} &=& f(W, X, b) \nonumber \\
+        &=& \sigma ( W X + b )
+    \label{eq:logreg}
+\end{eqnarray}
+where    
+\begin{equation}
+    \sigma( \textbf{z} ) = \frac{1}{ 1 + e^{-z} }
+    \label{eq:sigmoid}
+\end{equation}
+
+\vspace{1cm}
+
+Let $d$ be the number of features in the input and $\ell$ be the number of labels in the output. This function takes as input the following: 
+
+\begin{itemize}
+    \item $W \in \mathbb{R}^{d \times \ell}$, a weight parameter
+    \item $\textbf{b} \in \mathbb{R}^\ell$, a bias parameter
+    \item $\textbf{x}$, a feature vector or vectors that can be either $d$ dimensions or $N \times d$ dimensions if there are more than one vectors we wish to inference on.
+\end{itemize} 
+
+and outputs a vector or vectors $\textbf{y}$ that can be either $\ell$ or $N \times \ell$ dimensions, depending on the feature vector(s). \\
+
+\vspace{0.5cm}
+\subsection{Implementation of the Sigmoid Function}
+\label{subsec:derive_sigmoid} 
+Implement the sigmoid function as defined in equation~\eqref{eq:sigmoid}. Here, $\textbf{x} \in \mathbb{R}^d$ or $\mathbb{R}^{N \times d}$, depending on if it's a vector or $N$ vectors. Subsequently, the output will be of size $\ell$ or $N \times \ell$, depending on what the input is. The function signature where you must enter your solution in replacing \verb"<YOUR CODE HERE>" is as follows:
+
+\begin{verbatim}
+def sigmoid( x ):
+  """
+  This function implements the logistic regression algorithm.
+
+  Args:
+    x: A numpy array of shape (d,) or (N, d) representing
+      the input data.
+
+  Returns:
+    y: A numpy array of shape (l,) or (N, l) representing
+      the output data.
+  """
+  
+  y = <YOUR CODE HERE>
+  return y
+\end{verbatim}
+
+\vspace{0.5cm}
+\subsection{Forward propagation of the Logistic Regression}
+\label{subsec:derive_logreg} 
+Implement the forward propagation for logistic regression, as it has been written in equation~\eqref{eq:logreg}. Here, $\textbf{x} \in \mathbb{R}^d$ or $\mathbb{R}^{N \times d}$, depending on if it's a vector or $N$ vectors. Subsequently, the output will be of size $\ell$ or $N \times \ell$, depending on what the input is. Additionally, your function will take in a weighting matrix $W \in \mathbb{R}^{\ell \times d}$ and a bias vector $\textbf{b} \in \mathbb{R}^\ell $. The function signature where you must enter your solution in replacing \verb"<YOUR CODE HERE>" is as follows:
+
+\begin{verbatim}
+def forward_propagation(X, w, b):
+  """
+  Implements the forward propagation for the logistic regression model.
+
+  Args:
+    X: The input data, of shape (number of features, number of examples).
+    w: Weights, a numpy array of shape (number of features, 1).
+    b: Bias, a scalar.
+
+  Returns:
+    y: The output of the data
+  """
+  <YOUR CODE HERE>
+  return y
+\end{verbatim}
+
+\vspace{0.5cm}
+\subsection{Implementation of BCE Loss}
+\label{subsec:implement_bce}
+Implement the forward propagation for the binary cross entropy loss function, as it has been written in equation~\eqref{eq:logreg}. Here, $\textbf{x} \in \mathbb{R}^d$ or $\mathbb{R}^{N \times d}$, depending on if it's a vector or $N$ vectors. Subsequently, the output will be of size $\ell$ or $N \times \ell$, depending on what the input is. Additionally, your function will take in a weighting matrix $W \in \mathbb{R}^{\ell \times d}$ and a bias vector $\textbf{b} \in \mathbb{R}^\ell $. \\
+
+The function signature, where you must enter your solution in replacing \verb"<YOUR CODE HERE>", is as follows:
+
+\begin{verbatim}
+def bce_forward(yhat, y):
+  """
+  This function calculates the gradient of the logistic regression cost 
+  function with respect to the weights and biases.
+
+  Args:
+    W: A numpy array of shape (K, D) representing the weights.
+    b: A numpy array of shape (K,) representing the biases.
+    x: A numpy array of shape (N, D) representing the input data.
+    y: A numpy array of shape (N,) representing the target labels.
+
+  Returns:
+    dW: A numpy array of shape (K, D) representing the gradient of 
+        the cost function with respect to the weights.
+    db: A numpy array of shape (K,) representing the gradient of 
+        the cost function with respect to the biases.
+    dx: A numpy array of shape (N,) representing the gradient of
+        the cost function with respect to the input.
+  """
+  
+  dW, dB, dx = <YOUR CODE HERE>
+  return dW, db, dx
+\end{verbatim}
+
+
+\section{The Gradients of Logistic Regression} 
+\label{sec:grad-logreg}
+
+In this question, we will derive all the relevant gradients for the logistic regression, including the most typical loss function, the binary cross-entropy loss function (BCE loss). We will then \emph{implement} the functions for the gradients so that we can eventually do gradient descent. 
+
+\vspace{0.5cm}
+\subsection{Gradient Derivation for Sigmoid}
+\label{subsec:derive_sigmoid} 
+Derive the gradient for the sigmoid function as defined in equation~\eqref{eq:sigmoid}. The solution to this question should be turned into Gradescope via PDF. This derivation can have $\sigma(\cdot)$ in it if need be. You can assume that both the input and outputs have the dimensions: $\textbf{x} \in \mathbb{R}^d$. The following relationships / properties should help you.\\
+
+\begin{itemize}
+    \item The chain rule: the gradient of a function $f$ of another function $g$ is the product of the gradients. Let $g(x) = z$, then we can write:
+    \begin{eqnarray}
+    \nabla_x \quad f (g (x) ) &=& z' \cdot f'(z)
+    \end{eqnarray}
+
+    \item The derivative of an exponent is the exponent (times the derivative of the argument).
+    \begin{equation}
+        \nabla_x \quad e^x = e^x
+    \end{equation}
+\end{itemize}
+
+\subsection{Gradient for the Logistic Regression with BCE}
+Derive the gradient for the logistic regression with the attached binary cross entropy loss with respect to its parameters $W$ and $\textbf{b}$ as defined in equation~\eqref{eq:logreg}. The solution to this question should be turned into Gradescope as a PDF. Please use your derivations in Q\ref{subsec:derive_sigmoid} to aid you. The logistic regression can be written as: \\
+
+\begin{equation}
+    \mathcal{L}_{X, y} (W, b) = \sum_B y_i \log \sigma(W, x, b) + (1 - y_i) \log( 1 - \sigma(W, x, b))
+\end{equation}
+where
+\begin{equation}
+    f(W, x, b) = \sigma(WX + b) \nonumber
+\end{equation}
+
+
+\section{Putting It All Together}
+\label{sec:implement-all}
+
+In this section, you will implement gradient descent for the logistic regression with the binary cross-entropy loss. Please use the functions that you've implemented in the prior questions in order to optimize for the parameters $W$ and $\textbf{b}$. Feel free to use the data that we've provided here in a multi-class classification problem to do gradient descent, which can be optimized with:
+
+\begin{eqnarray}
+    W^+ &\leftarrow& W - \lambda \nabla_W \mathcal{L}_{BCE}(W, \text{x}, \textbf{y}, \textbf{b}) \nonumber \\
+    \textbf{b}^+ &\leftarrow& \textbf{b} - \lambda \nabla_\textbf{b} \mathcal{L}_{BCE}(W, \textbf{x}, \textbf{y}, \textbf{b})
+\end{eqnarray}
+
+The function signature is fundamentally the same as the logistic regression backwards function, except that we're using a cost function, which you can pass in.
+
+\begin{verbatim}
+def logreg_bce(W, b, x, y, lossfxn, lossgrad):
+  """
+  This function calculates the gradient of the logistic regression cost 
+  function with respect to the weights and biases.
+
+  Args:
+    W: A numpy array of shape (K, D) representing the weights.
+    b: A numpy array of shape (K,) representing the biases.
+    x: A numpy array of shape (N, D) representing the input data.
+    y: A numpy array of shape (N,) representing the target labels.
+    lossfxn: A loss function that takes in an estimate and true value
+    lossgrad: The gradient of the above loss function
+
+  Returns:
+    dL/dW: A numpy array of shape (K, D) representing the gradient of 
+        the cost function with respect to the weights.
+    dL/db: A numpy array of shape (K,) representing the gradient of 
+        the cost function with respect to the biases.
+    dL/dx: A numpy array of shape (l, d, N) representing the gradient 
+        of the cost function with respect to the input.
+  """
+  
+  dW, dB = <YOUR CODE HERE>
+  return dW, db
+\end{verbatim}
+
+You should be able to use the above function in the following way:
+
+\begin{verbatim}
+    for batchx, batchy in sample(data):
+      dW, dB = logreg_bce(W, b, batchx, batchy, 
+                           loss_forward, loss_backwards)
+      W -= lambda * dW
+      b -= lambda * dB
+\end{verbatim}
+
+
+\end{document}

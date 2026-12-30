@@ -1,0 +1,273 @@
+\documentclass[paper=a4, fontsize=11pt]{scrartcl} % A4 paper and 11pt font size
+\usepackage{multicol}
+\usepackage{enumitem,amssymb}
+
+\newcommand{\weekno}{2}
+\newcommand{\quizno}{2}
+\newcommand{\duedate}{February 23, 2026 }
+\input{Practice/includes/quiz-template}
+% \author{
+%     \vspace{-3cm}
+% }% INFORMATION
+
+% Needed to create checklist
+\newlist{todolist}{itemize}{2}
+\setlist[todolist]{label=$\square$}
+
+
+\begin{document}
+\maketitle
+\vspace{-2.5cm}
+
+In the last lecture, there are a few takeaways that would help you, and here are some interesting problem sets that could help you prepare.
+
+\section{Trigram Token Merging}
+We define the following tokenization algorithm:
+
+\begin{itemize}
+    \item Each word is represented as a sequence of characters.
+    \item A special boundary symbol \texttt{|} marks word boundaries.
+    \item The \textbf{initial vocabulary} consists of all unique characters in the corpus plus \texttt{|}.
+    \item At each step:
+    \begin{enumerate}
+        \item Count all adjacent \textbf{trigrams} (three consecutive symbols) that do not cross \texttt{|}.
+        \item Merge the most frequent trigram into a single new token.
+        \item Replace all occurrences of that trigram in the corpus.
+    \end{enumerate}
+    \item Break ties lexicographically.
+\end{itemize}
+
+\subsubsection*{Given Corpus}
+
+\begin{verbatim}
+banana|bandana|ban
+\end{verbatim}
+
+Initial character-level tokenization:
+
+\begin{verbatim}
+b a n a n a | b a n d a n a | b a n
+\end{verbatim}
+
+\subsubsection*{Task}
+
+Continue performing trigram merges until the vocabulary size reaches \textbf{7}.
+
+\subsubsection*{Hints and Walkthrough}
+
+Here are some helpful hints on how to think about this. Only look at this section after you've tried already! In order to solve this problem, a useful procedure would be the following.
+
+\begin{enumerate}
+    \item List the initial vocabulary and its size.
+    \item Determine how many merges are required.
+    \item Perform the necessary merges.
+    \item Write the final tokenized corpus.
+    \item Write the complete final vocabulary in order of creation.
+\end{enumerate}
+
+\setcounter{section}{0} 
+\section{Solutions}
+
+This is the final solution to the question. Please try the question before proceeding here. \\
+
+\textbf{Unique characters in the corpus}:
+
+\[
+\{a, b, d, n, |\}
+\]
+
+Initial vocabulary size: 5
+
+Target vocabulary size: 7
+
+\[
+\text{Number of merges required} = 7 - 5 = 2
+\]
+
+\textbf{First Merge} \\
+
+Initial tokenization:
+
+\begin{verbatim}
+b a n a n a | b a n d a n a | b a n
+\end{verbatim}
+
+\begin{center}
+\textbf{Trigram Frequencies}\\
+\begin{tabular}{lccc}
+\toprule
+Trigram & banana & bandana & ban \\
+\midrule
+ban & 1 & 1 & 1 \\
+ana & 2 & 1 & 0 \\
+nan & 1 & 0 & 0 \\
+and & 0 & 1 & 0 \\
+nda & 0 & 1 & 0 \\
+dan & 0 & 1 & 0 \\
+\midrule
+\textbf{Total} \\
+ban & \multicolumn{3}{c}{3} \\
+ana & \multicolumn{3}{c}{3} \\
+others & \multicolumn{3}{c}{1} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Tie between \texttt{ana} and \texttt{ban}. \\
+Lexicographically: \texttt{ana} $<$ \texttt{ban}
+
+\[
+\textbf{First merge: ana}
+\]
+
+Updated corpus:
+
+\begin{verbatim}
+b ana n a | b a n d ana | b a n
+\end{verbatim}
+
+\textbf{Second Merge}
+
+
+\begin{center}
+\textbf{Trigram Frequencies After First Merge} \\
+\begin{tabular}{lcc}
+\toprule
+Trigram & Count \\
+\midrule
+b a n & 2 \\
+b ana n & 1 \\
+ana n a & 1 \\
+a n d & 1 \\
+n d ana & 1 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\[
+\textbf{Second merge: ban}
+\]
+
+Updated corpus:
+
+\begin{verbatim}
+b ana n a | ban d ana | ban
+\end{verbatim}
+
+\subsection*{Final Vocabulary}
+
+The final solution is as follows: \\
+
+\begin{description}[labelindent=1cm, style=nextline, leftmargin=!, labelwidth=6cm]
+    \item[Original Tokens] \{a, b, d, n, |\}
+    \item[New Tokens] ana, \; ban
+    \item[Final Vocabulary Size] 7
+    \item[Final Vocabulary]  \boxed{\{a, b, d, n, |, ana, ban\}}
+\end{description}
+
+\section{Edit Distance}
+
+Consider the source word \textbf{"kitten"} and the target word \textbf{"sitting"}. 
+The allowed edit operations and their costs are: \\
+
+\begin{center}
+\begin{tabular}{|l|l|}
+\hline
+\textbf{Operation} & \textbf{Cost} \\
+\hline
+Insertion & 1 \\
+Deletion & 1 \\
+Substitution & 2 \\
+\hline
+\end{tabular}
+\end{center}
+
+In this question, you must: \\
+
+\begin{enumerate}
+    \item \textbf{Recurrence Relation:} Write the recurrence relation for $D(i, j)$
+    \item \textbf{Base Cases:} State the base cases for $D(i, 0)$ and $D(0, j)$
+    \item \textbf{Calculation:} Compute the value of $D(6, 7)$ to find the minimum edit distance between "kitten" and "sitting"
+\end{enumerate}
+
+\vfill
+
+\setcounter{section}{1} 
+\section{Solutions and Walkthrough}
+
+\begin{enumerate}
+    \item \textbf{Recurrence Relation} \[
+        D(i,j) = \min 
+        \begin{cases} 
+        D(i-1, j) + 1 & \text{(Deletion)} \\
+        D(i, j-1) + 1 & \text{(Insertion)} \\
+        D(i-1, j-1) + \text{sub\_cost} & \text{(Substitution)} 
+        \end{cases}
+        \] Where $\text{sub\_cost} = 0$ if $\text{source}[i] = \text{target}[j]$, and $\text{sub\_cost} = 2$ otherwise.
+    \item \textbf{Base Cases} \begin{itemize}
+            \item $D(i, 0) = i$ (Deleting all $i$ characters of the source)
+            \item $D(0, j) = j$ (Inserting all $j$ characters of the target)
+        \end{itemize}
+    \item \textbf{3. Calculation for $D(6, 7)$ (kitten $\rightarrow$ sitting):}
+        \begin{itemize}
+        \item k $\rightarrow$ s: Substitute (2)
+        \item i $\rightarrow$ i: Match (0)
+        \item t $\rightarrow$ t: Match (0)
+        \item t $\rightarrow$ t: Match (0)
+        \item e $\rightarrow$ i: Substitute (2)
+        \item n $\rightarrow$ n: Match (0)
+        \item $\emptyset \rightarrow$ g: Insert (1)
+        \end{itemize}
+\end{enumerate}
+
+\textbf{Total Distance:} $2 + 0 + 0 + 0 + 2 + 0 + 1 = \mathbf{5}$
+
+\section{Autocorrect Decision Rule}
+
+Suppose an autocorrect system observes the misspelled word: \textbf{"grafic"}.
+The system considers the following candidate corrections:
+
+\begin{center}
+\begin{tabular}{lc}
+\toprule
+\textbf{Candidate ($w$)} & \textbf{Language Model Probability $P(w)$} \\ \midrule
+traffic  & 0.001 \\
+graphic  & 0.1 \\
+gratic   & 0.0001 \\
+graffiti & 0.01 \\ \bottomrule
+\end{tabular}
+\end{center}
+
+\noindent The system selects the correction $w^*$ that \textbf{minimizes} the following score:
+\[ \text{Score} = \text{Edit Distance}(\text{"grafic"}, w) - \log_{10}P(w) \] 
+
+\noindent \textbf{Tasks:}
+\begin{enumerate}
+    \item Compute the Edit Distance for each candidate (using costs: Ins=1, Del=1, Sub=2).
+    \item Compute the final score for each candidate.
+    \item Which word does the system choose as the correction?
+\end{enumerate}
+
+\setcounter{section}{2}
+\section{Solutions}
+
+The scoring formula is: $\text{Score} = \text{Edit Distance} - \log_{10}P(w)$.
+
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Candidate ($w$)} & \textbf{Edit Dist.} & \textbf{$P(w)$} & \textbf{$-\log_{10}P(w)$} & \textbf{Total Score} \\ \midrule
+traffic  & 3 (t, r, i) & $10^{-3}$ & 3 & $3 + 3 = 6$ \\
+\textbf{graphic} & \textbf{3 (f,p,h)} & $10^{-1}$ & \textbf{1} & $\mathbf{3 + 1 = 4}$ \\
+gratic   & 2 (t)       & $10^{-4}$ & 4 & $2 + 4 = 6$ \\
+graffiti & 4 ((add f), (c $\rightarrow$ t), (add i)) & $10^{-2}$ & 2 & $4 + 2 = 6$ \\ \bottomrule
+\end{tabular}
+\end{center} 
+
+\vspace{1cm}
+
+\noindent
+The system chooses \textbf{"graphic"} because it minimizes the total score (Score = 4)
+
+
+\end{document}

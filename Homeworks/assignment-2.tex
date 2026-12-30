@@ -1,0 +1,384 @@
+\documentclass[paper=a4, fontsize=11pt]{scrartcl} % A4 paper and 11pt font size
+\usepackage{multicol}
+\usepackage{enumitem,amssymb}
+
+\newcommand{\weekno}{3}
+\newcommand{\assignment}{2}
+\newcommand{\duedate}{February 8, 2027}
+\input{includes/hw-template}
+\author{
+    \textbf{YOUR NAME + LDAP}
+}% INFORMATION
+
+% Needed to create checklist
+\newlist{todolist}{itemize}{2}
+\setlist[todolist]{label=$\square$}
+
+
+\begin{document}
+\maketitle
+
+In this homework, we will be building a neural network from scratch to predict the sentiment of a tweet using a two-layer neural network. In Python, \emph{you must only use the} \verb"numpy" \emph{libraries}. The components to submit to Gradescope are as follows.
+
+\begin{enumerate}
+    \item Python code (\verb"assignment2.py") with implementations of inference - Q\ref{sec:inference-implementation}, gradients - Q\ref{sec:implement-gradients}, optimization - Q\ref{sec:optimize}, and training - Q\ref{sec:train-inference-twitter}. You may use our \href{https://course.ccs.neu.edu/cs6120sp27/python/assignment2.py}{template code}.
+    \item A PDF with all the theoretical solutions in Q\ref{sec:derive-gradients}. Show your work in the derivations.
+    \item Results of your optimization - Q\ref{sec:train-inference-twitter}
+\end{enumerate}
+
+%%%%%%%%%%%%%%%%%%%%
+\section{Inference: Implementation}
+%%%%%%%%%%%%%%%%%%%%
+\label{sec:inference-implementation}
+
+\label{sec:implement_logreg}
+
+In this question, your answer will be in Python and submitted via Gradescope. You will implement a function that computes the output of a two layer neural network predicting a single value, defined by the function $f$:
+
+\begin{eqnarray}
+    \hat{y} &=& f( W_1, \textbf{b}_1, W_2, b_2) \nonumber \\
+    &=& \sigma( W_2 \sigma( W_1 \textbf{x} + \textbf{b}_1) + b_2)
+\end{eqnarray}
+
+where $\textbf{h} \in \mathbb{R}^\ell$ is the output of the first layer and the parameters in the above function assume the following:
+
+\begin{itemize}
+    \item $d$ is the number of features / dimensions in the input vector \textbf{x}
+    \item $\ell$ is the number of dimensions in the hidden layer
+    \item $\textbf{x} \in \mathbb{R}^d$ is an input vector
+    \item $y \in \mathbb{R}$ is the output value, which is either 0 or 1 
+    \item $W_1 \in \mathbb{R}^{\ell \times d}$ is the weight matrix in the first layer
+    \item $\textbf{b}_1 \in \mathbb{R}^\ell$ is the bias matrix in the first layer
+    \item $W_2 \in \mathbb{R}^{1 \times \ell}$ is the weight matrix in the second layer
+    \item $b_2 \in \mathbb{R}$ is the bias matrix in the second layer
+\end{itemize}
+
+The sigmoid function used above is the following:
+
+\begin{equation}
+    \sigma( \textbf{z} ) = \frac{1}{ 1 + e^{-z} }
+    \label{eq:sigmoid}
+\end{equation}
+
+The neural network diagram of the above equations has following form:
+
+\begin{center}
+\includegraphics[scale=0.15]{images/layer2.jpg}
+\end{center}
+
+We will be applying this neural network to the problem of sentiment analysis of tweets.
+
+% \vspace{1cm}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% SIGMOID INFERENCE
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\vspace{0.5cm}
+\subsection{Implementation of the Sigmoid Function}
+\label{subsec:derive_sigmoid} 
+\input{assignment-2/1-1-sigmoid-inference}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% ONE LAYER INFERENCE
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\vspace{0.5cm}
+\subsection{One Layer Inference: Logistic Regression}
+\label{subsec:forward1layer} 
+\input{assignment-2/1-2-inference}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% TWO LAYER INFERENCE
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\vspace{0.5cm}
+\subsection{Two Layer Inference: Neural Network}
+\label{subsec:forward2layers} 
+\input{assignment-2/1-3-inference}
+
+\vspace{0.5cm}
+\subsection{Implementation of BCE Loss}
+\label{subsec:implement_bce}
+Implement the forward propagation for the binary cross-entropy loss function, as it has been written as follows:
+
+\begin{equation}
+    \mathcal{L} = -\frac{1}{N} \sum_i^N y^{(i)} \log \hat{y}^{(i)} + (1 - y^{(i)}) \log (1 - \hat{y}^{(i)})
+    \label{eq:bce-loss-forward}
+\end{equation}
+
+
+Here, $\textbf{x} \in \mathbb{R}^d$ or $\mathbb{R}^{N \times d}$, depending on if it is a vector or $N$ vectors. Subsequently, the output will be of size $\ell$ or $N \times \ell$, depending on what the input is. Additionally, your function will take in a weighting matrix $W \in \mathbb{R}^{\ell \times d}$ and a bias vector $\textbf{b} \in \mathbb{R}^\ell $. \\
+
+The function signature, where you must enter your solution in replacing \verb"<YOUR CODE HERE>", is as follows:
+
+\begin{verbatim}
+def bce_forward(yhat, y):
+  """
+  This function calculates the gradient of the logistic regression cost 
+  function with respect to the weights and biases.
+
+  Args:
+    yhat: A numpy array of shape (N,) representing the predicted outputs
+    y: A numpy array of shape (N,) representing the target labels.
+
+  Returns:
+    loss_value
+  """
+  loss_value = <YOUR CODE HERE>
+  return loss_value
+\end{verbatim}
+
+%%%%%%%%%%%%%%%%%%%%
+\section{Gradients} 
+\label{sec:derive-gradients}
+%%%%%%%%%%%%%%%%%%%%
+
+In this question, we will derive all the relevant gradients for the logistic regression, including the most typical loss function, the binary cross-entropy loss function (BCE loss). We will then \emph{implement} the functions for the gradients so that we can eventually do gradient descent. It helps to understand the Chain Rule, which Tensorflow and PyTorch both make extensive use of. Recall the chain rule:
+
+\begin{figure}[h]
+\centering
+\includegraphics[scale=0.35]{images/chain-rule.png}    
+\caption{Pictorial Depiction of the Chain Rule}
+\end{figure}
+
+
+In our case, we have two layers, $f_1(\textbf{x})$ and $f_2(\textbf{h})$, and the final function we wish to take the derivative of is 
+
+\begin{eqnarray}
+    \hat{y} = f_2 ( f_1 (\textbf{x}) )
+\end{eqnarray}
+
+which is depicted in
+
+\begin{figure}[h]
+\centering
+\includegraphics[scale=0.25]{images/propag-machine-rep.png}
+\caption{The Edges Depict Weight Matrices}
+\end{figure}
+
+
+
+Adding the loss function, the block diagram looks likes this.
+
+\begin{figure}[h]
+\centering
+\includegraphics[scale=0.75]{images/block-diagram.png}
+\caption{Block Diagram of DNN Layers}
+\label{fig:dnn-blocks}
+\end{figure}
+
+You will derive the gradient $\nabla_{W_1, W_2, \textbf{b}_1, \textbf{b}_2} f(W_1, W_2, \textbf{b}_2, \textbf{b}_1, y, \textbf{x})$ for each parameter. That is, we will be taking partial derivatives with respect to each parameter. For our derivations, we will start from the back (at the cost function) and work our way to each parameter. We'll do so step by step in the following sub-questions.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\vspace{0.5cm}
+\subsection{Gradient for the Loss Function}
+\input{assignment-2/2-1-loss-gradient}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\vspace{0.5cm}
+\subsection{Gradient Derivation for Sigmoid}
+\label{subsec:derive_sigmoid} 
+\input{assignment-2/2-2-sigmoid-gradient}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\vspace{0.5cm}
+\subsection{Gradient for a Single Layer: Logistic Gradient}
+\input{assignment-2/2-3-layer-gradient}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\vspace{0.5cm}
+\subsection{Gradient Derivation for all parameters}
+\input{assignment-2/2-4-overall-gradient}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+%%%%%%%%%%%%%%%%%%%%
+\vspace{0.5cm}
+\section{Implement Gradients}
+\label{sec:implement-gradients}
+%%%%%%%%%%%%%%%%%%%%
+
+After deriving all the gradients, we can implement the gradients for all of your parameters for any given input and output. 
+
+\begin{verbatim}
+def gradients(X, y, W1, W2, b1, b2):
+  '''
+  Calculate the gradients of the cost functions with respect to W1, W2, b1, and b2.
+
+  Args:
+    W1: Weight np.array of shape (h, d), first layer
+    b1: Bias np.array of shape (h,), first layer
+    W1: Weight np.array of shape (1, h), second layer
+    b1: Bias value, second layer
+    X: Input data of shape (d, N) representing the input data.
+    y: Target / output labels of shape (N,) 
+
+  Returns:
+    dL/dW1: Derivative of cost fxn w/r/t W1 
+    dL/db1: Derivative of cost fxn w/r/t b1
+    dL/dW2: Derivative of cost fxn w/r/t W2
+    dL/db2: Derivative of cost fxn w/r/t b2
+    L: Loss value
+  '''
+  return dW1, db1, dW2, db2, L
+\end{verbatim}
+
+\section{Optimization}
+\label{sec:optimize}
+
+In this section, you will implement gradient descent for the logistic regression with the binary cross-entropy loss. Please use the functions that you've implemented in the prior questions in order to optimize for the parameters $W$ and $\textbf{b}$. Feel free to use the data that we've provided here in a multi-class classification problem to do gradient descent, which can be optimized with:
+
+\begin{eqnarray}
+    W^+ &\leftarrow& W - \lambda \nabla_W \mathcal{L}_{BCE}(W, \text{x}, \textbf{y}, \textbf{b}) \nonumber \\
+    \textbf{b}^+ &\leftarrow& \textbf{b} - \lambda \nabla_\textbf{b} \mathcal{L}_{BCE}(W, \textbf{x}, \textbf{y}, \textbf{b})
+    \label{eq:optimize}
+\end{eqnarray}
+
+We will implement gradient descent in equation \eqref{eq:optimize}. Use the following function signature, updating all your parameters.
+
+\begin{verbatim}
+def update_params(batchx, batchy, W1, B1, W2, b2, lr = 0.01):
+    '''
+    Updates your parameters
+        batchx: Mini-batch of features
+        batchy: Corresponding mini-batch of labels
+        W1: Starting value of W1
+        b1: Starting value of b1
+        W2: Starting value of W2
+        b2: Starting value of b2
+        lr: Learning parameter, default to 0.01
+
+    Returns
+        W1: New value of W1
+        b1: New value of b1
+        W2: New value of W2
+        b2: New value of b2
+        L: Loss value
+    '''
+    <YOUR CODE HERE>
+    return W1, b1, W2, b2, L
+\end{verbatim}
+
+% \begin{verbatim}
+%     for batchx, batchy in sample(data):
+%       dW1, dW2, db1, db2 = gradients(batchx, batchy, W1, W2, b1, b2)
+%       W1 -= lambda * dW1
+%       b1 -= lambda * dB1
+%       W2 -= lambda * dW2
+%       b2 -= lambda + db2
+% \end{verbatim}
+
+
+\section{Putting it All Together}
+\label{sec:train-inference-twitter}
+
+Download the \href{https://course.ccs.neu.edu/cs6120sp27/data/twitter/twitter_data.pkl}{data} \verb"twitter_data.pkl" and utility function \verb"utils.py" from \href{https://course.ccs.neu.edu/cs6120sp27/data/twitter/}{the course website}. It's at:
+
+{\small
+\begin{verbatim}
+    https://course.ccs.neu.edu/cs6120sp27/data/twitter/
+\end{verbatim}
+}
+
+You can load the data and extract features with the following code:
+
+{\small
+\begin{verbatim}
+# Import utility functions with NLTK
+import pickle
+import numpy as np
+import nltk
+from utils import extract_features
+nltk.download('twitter_samples')
+nltk.download('stopwords')
+
+
+def train_nn(filename, hidden_layer_size, iters=1e6, lr = 0.01):
+    '''
+    Reads in data (twitter_data.pkl), initiates parameters, extracts features
+    and returns the parameters
+
+    Returns:
+        W1, b1, W2, b2
+    '''
+
+    # Load the data
+    with open(filename, 'rb') as f:
+        data = pickle.load(f)
+    
+    train_x = data['train_x']
+    train_y = data['train_y']
+    test_x = data['test_x']
+    test_y = data['test_y']
+    freqs = data['freqs']
+    
+    # Review the data
+    print("Training Data: ", train_x[0])
+    
+    # This is how you extract features
+    print("Features ", extract_features(train_x[0], freqs))
+    
+    return None, None, None, None
+\end{verbatim}
+}
+
+Train your neural network, evaluating with your test data (no training on test data, please). Print out your training loss curves and your evaluation loss curves. Print out a few examples from your test set. You will need to extract the features as detailed before with \verb"extract_features". \\
+
+\vspace{2cm}
+{\normalfont\LARGE\bfseries Submission Instructions}
+\vspace{0.5cm}
+
+Upload examples, your derivations, data, your loss curves, and all your code to Gradescope into file called \verb"assignment2.*" and \verb"assignment2.py". You can consolidate these into three files total. These include:
+
+\begin{description}
+    \item[Code] All your code saved in a Python file called \verb"assignment2.py". We will be expecting multiple different functions in \verb"assignment2.py", including:
+    \begin{itemize}
+        \item Q1.1 - \verb"sigmoid"
+        \item Q1.2 - \verb"inference_layer"
+        \item Q1.3 - \verb"inference_2layers"
+        \item Q1.4 - \verb"bce_forward"
+        \item Q3 - \verb"gradients"
+        \item Q4 - \verb"update_params"
+        \item Q5 - Well commented training code
+    \end{itemize}
+    \item [Data] your model parameters saved in a pickle file called \verb"assignment2.pkl". We will be expecting multiple parameters for both layers of your neural network, which you can save with the following code.
+    {\small
+    \begin{verbatim}
+    params = {
+        'W1': W1,
+        'W2': W2,
+        'b1': b1,
+        'b2': b2,
+    }
+    
+    with open('assignment2.pkl', 'wb') as f:
+        pickle.dump(data, f)
+    \end{verbatim}
+    }
+    \item[Plots and Derivations] your plots and derivations in a PDF in a file called \verb"assignment2.pdf". 
+    \begin{itemize}
+        \item Q2.1 - Loss function gradient $\frac{\partial \mathcal{L}}{\partial\hat{y}}$
+        \item Q2.2 - Sigmoid gradient $\frac{\partial \sigma(z)}{\partial z}$
+        \item Q2.3 - Derivations for gradients w/r/t outputs for $W$, $\textbf{h}$, and $\textbf{b}$
+        \item Q2.4 - Gradient derivations for all paramaeters $W_1, W_2, \textbf{b}_1, \textbf{b}_2$
+        \item Q5 - Optimization loss curve plots, examples from your test set. For example, you can do something like this:
+        {\small
+            \begin{verbatim}
+            my_tweet = 'This is a ridiculously bright movie. The 
+            plot was terrible and I was sad until the ending!'
+            y_hat = inference_2_layers(
+                extract_features(my_tweet, freqs), W1, W2, b1, b2)
+            print(y_hat)
+            if y_hat > 0.5:
+                print('Positive sentiment')
+            else:
+                print('Negative sentiment')
+            \end{verbatim} 
+        }
+    \end{itemize}
+\end{description}
+
+
+
+
+\end{document}

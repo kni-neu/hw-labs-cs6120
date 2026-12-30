@@ -1,0 +1,197 @@
+\documentclass[paper=a4, fontsize=11pt]{scrartcl} % A4 paper and 11pt font size
+\usepackage{multicol}
+\usepackage{enumitem,amssymb}
+
+\newcommand{\weekno}{3}
+\newcommand{\quizno}{3}
+\newcommand{\duedate}{February 23, 2026 }
+\input{Practice/includes/quiz-template}
+% \author{
+%     \vspace{-3cm}
+% }% INFORMATION
+
+% Needed to create checklist
+\newlist{todolist}{itemize}{2}
+\setlist[todolist]{label=$\square$}
+
+
+\begin{document}
+\maketitle
+\vspace{-2.5cm}
+
+\section{Bigram vs. Trigram Language Models}
+
+Consider the sentence:
+
+\[
+<s> \; the \; dog \; chased \; the \; cat \; </s>
+\]
+
+Assume the following counts were observed in a training corpus:
+
+\begin{align*}
+C(<s>) &= 100 \\
+C(<s>, the) &= 60 \\[6pt]
+C(the) &= 200 \\
+C(the, dog) &= 40 \\
+C(the, cat) &= 30 \\[6pt]
+C(dog) &= 50 \\
+C(dog, chased) &= 25 \\[6pt]
+C(chased) &= 40 \\
+C(chased, the) &= 20 \\[6pt]
+C(the, dog, chased) &= 15 \\
+C(dog, chased, the) &= 10 \\
+C(chased, the, cat) &= 5
+\end{align*}
+
+\begin{enumerate}[label=\arabic*.]
+\item Compute the bigram probability of the full sentence.
+\item Compute the trigram probability of the full sentence.
+\item Which model generally assigns higher training likelihood? Briefly explain.
+\item Which model is more prone to data sparsity? Briefly explain.
+\end{enumerate}
+
+\vspace{0.5cm}
+
+\setcounter{section}{0}
+\section{Solutions}
+
+\begin{enumerate}
+    \item \textbf{Bigram Probability} \[
+P = P(the|<s>) P(dog|the) P(chased|dog) P(the|chased) P(cat|the)
+\]
+
+\[
+= \frac{60}{100}
+\times
+\frac{40}{200}
+\times
+\frac{25}{50}
+\times
+\frac{20}{40}
+\times
+\frac{30}{200}
+\]
+
+\[
+= 0.6 \times 0.2 \times 0.5 \times 0.5 \times 0.15
+\]
+
+\[
+= 0.0045
+\]
+\item \textbf{Trigram Probability} \[
+P = P(the|<s>) P(dog|<s>,the)
+P(chased|the,dog)
+P(the|dog,chased)
+P(cat|chased,the)
+\]
+
+We only compute trigram terms where counts are given:
+
+\[
+P(chased|the,dog) = \frac{15}{40}
+\]
+
+\[
+P(the|dog,chased) = \frac{10}{25}
+\]
+
+\[
+P(cat|chased,the) = \frac{5}{20}
+\]
+
+Full probability:
+
+\[
+= \frac{60}{100}
+\times
+\frac{40}{200}
+\times
+\frac{15}{40}
+\times
+\frac{10}{25}
+\times
+\frac{5}{20}
+\]
+
+\[
+= 0.6 \times 0.2 \times 0.375 \times 0.4 \times 0.25
+\]
+
+\[
+= 0.0018
+\]
+
+\item \textbf{Higher Training Likelihood} The trigram model generally assigns higher training likelihood because it conditions on more context and can better fit observed sequences.
+
+\item \textbf{Data Sparsity} The trigram model is more prone to sparsity because counts are distributed across many more possible contexts.
+
+\end{enumerate}
+
+
+\section{Add-One Smoothing}
+
+Assume vocabulary size $V = 500$.
+
+In addition to the counts above, assume:
+
+\[
+C(cat) = 30, \quad C(cat, slept) = 0
+\]
+
+Consider the sentence:
+
+\[
+the \; cat \; slept
+\]
+
+\begin{enumerate}[label=\arabic*.]
+\item Compute the MLE bigram probability of the sentence.
+\item Compute the add-one smoothed bigram probability of the sentence.
+\item Explain precisely why the MLE model assigns zero probability.
+\item State one drawback of add-one smoothing.
+\end{enumerate}
+
+\setcounter{section}{1}
+\section{Solution}
+
+Sentence: the cat slept
+
+\subsection*{1. MLE}
+
+\[
+P = P(cat|the) P(slept|cat)
+\]
+
+\[
+= \frac{30}{200} \times \frac{0}{30} = 0
+\]
+
+\subsection*{2. Add-One}
+
+\[
+P(cat|the) = \frac{30+1}{200+500} = \frac{31}{700}
+\]
+
+\[
+P(slept|cat) = \frac{0+1}{30+500} = \frac{1}{530}
+\]
+
+\[
+P = \frac{31}{700} \times \frac{1}{530}
+\]
+
+\[
+\approx 8.36 \times 10^{-5}
+\]
+
+\subsection*{3. Why Zero?}
+
+Because the bigram (cat, slept) was never observed, its MLE probability is zero, causing the entire sentence probability to be zero.
+
+\subsection*{4. Drawback}
+
+Add-one smoothing over-allocates probability mass to unseen events and underestimates frequent events.
+
+\end{document}

@@ -1,0 +1,52 @@
+An additional layer makes this a neural network. You can add this additional layer by taking the output of the function that you wrote in Q\eqref{subsec:forward1layer} and plugging it in as the input to another logistic regression function.  The two layer neural network with an intermediate hidden layer $\textbf{h}$ can be written as the following.
+
+\begin{equation}
+\hat{y} = \sigma( \boldsymbol{w}_2 \cdot \sigma( W_1 \boldsymbol{x} + \boldsymbol{b}_1) + \boldsymbol{b}_2)
+\label{eq:forward-neural-network}    
+\end{equation}
+
+Breaking down the above equation~\eqref{eq:forward-neural-network}, if we substitute the variable $\textbf{h}$ for the intermediate (first layer) output as:
+
+\begin{equation}
+\boldsymbol{h} = \sigma( W_1 \boldsymbol{x} + \boldsymbol{b}_1)
+\end{equation}
+
+we can also write:
+
+\begin{equation}
+    \hat{y} = \sigma( \boldsymbol{w}_2 \boldsymbol{h} + \boldsymbol{b}_2  )
+\end{equation}
+
+where $\hat{y}$ is the predicted output. The neural network diagram of the above equations looks like:
+
+\begin{center}
+\includegraphics[scale=0.15]{images/layer2.jpg}
+\end{center}
+
+Write a function that implements the forward propagation described of a two layer neural network as described in in \eqref{eq:forward-neural-network}. Use the function that you wrote in~\eqref{subsec:forward2layers}.The function signature is this:
+
+\begin{verbatim}
+def inference_2layers(X, W1, W2, b1, b2)
+  """
+  Implements the forward propagation of a two layer neural network
+  model.
+
+  - Let d be the number of features (dimensionality) of the input.
+  - Let N be the number of data samples in your batch
+  - Let H be the number of hidden units
+  
+  Args:
+  X: The input data, with shape either d or d x N
+  W1: Weights for the first weight matrix: shape = H x d
+  w2: Weights for the second matrix: shape = 1 x H
+  b1: Bias value for first layer
+  b2: Bias value for second layer
+
+  Returns:
+  y: Singular output data (1, 0), with shape either 1 or N.
+  """
+  y = <YOUR CODE HERE>
+  return y
+\end{verbatim}
+
+Note: the general purpose inference layer that you wrote in Q\eqref{subsec:forward1layer} is shape $\ell$ or $\ell \times N$, where we built flexibility into whether or not the output has multiple outputs. In this question, we're building this neural network to predict sentiment, where we need to predict only a single label, i.e., zero or one. So the output in this question has the dimensionality specified in the above signature.

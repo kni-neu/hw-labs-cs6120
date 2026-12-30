@@ -1,0 +1,166 @@
+\documentclass[paper=a4, fontsize=11pt]{scrartcl} % A4 paper and 11pt font size
+
+\usepackage{multicol}
+\usepackage{subcaption}
+
+
+\newcommand{\weekno}{2}
+\newcommand{\labno}{1}
+\newcommand{\duedate}{January 25, 2027}
+\input{includes/lecture-notes}
+\author{
+    \textbf{Introduction to Google Cloud Platform}
+}% INFORMATION
+
+\begin{document}
+\maketitle
+
+In this lab, we will be exploring and reviewing our Google Cloud Platform (GCP) resources. We are going to be spinning up a virtual machine and installing packages, where we can access our \$50 credit from GCP to \href{https://console.cloud.google.com/compute}{create a VM}. On your own, feel free to peruse some \href{https://docs.google.com/document/d/1hNR4yuhQ4aw9k0SpyuRf6V2Ze4Bekwg6O_kBuRLjCQ0/edit?usp=drivesdk}{helpful instructions} on \href{https://console.cloud.google.com/}{Google Cloud Platform}. Your homebase and interface to all of GCP offerings is \href{https://console.cloud.google.com/welcome}{https://console.cloud.google.com}. This console will allow you to monitor your projects, billing, and any product that you choose to use with GCP. \\
+
+\begin{center}
+\fbox{\parbox{6in}{\textbf{REMINDER}: Shut down your instance when it is not in use to avoid unnecessary costs.}}
+\end{center}
+
+\section{Setting Up Your GCP Account and Billing}
+
+In this lab, we will explore the offerings in GCP by first procuring a virtual machine (VM) for yourself. 
+
+\begin{enumerate}
+    \item Create and login to your GCP account. You can use any Gmail account. \textbf{Do \emph{not} use your Husky or Northeastern e-mail address}. 
+
+    \item Request the credit via the link I've supplied. You will subsequently receive a link that can be redeemed until January, 2027. The splash page looks like Fig.~\ref{fig:cloud-grant}. \\
+
+    \begin{figure}[h]
+        \centering
+        \includegraphics[width=0.7\textwidth]{images/cloud-grant.png}
+        \caption{Accept your google cloud credits}
+        \label{fig:cloud-grant}
+    \end{figure}
+
+    \emph{This} will require your Northeastern e-mail, but your cloud GCP account should be a Google address. To claim these credits from your Northeastern e-mail, accept via the link provided.
+
+    \item You should receive an email from GCP with a link to confirm your email address. Click the link to verify your Northeastern email.
+
+    \item Once you have access to your credit, \textbf{create a \emph{project} with the billing credit that we have procured for you.} This project will be used throughout the class. This project is required to enable the Compute Engine API to apply the billing credit to enable resources. To do so, first enable the Compute Engine API, which will prompt you to create a project if you have not done so. This is done in Fig.~\ref{fig:enable-api}.
+
+    \begin{figure}[h]
+        \centering
+        \includegraphics[width=0.9\textwidth]{images/enable-api.png}
+        \caption{Enable the Compute Engine API}
+        \label{fig:enable-api}
+    \end{figure}
+
+    \item Google Cloud does not support combining credits. Switch billing accounts from Free Tier credits to CS6120 credits.  You will need to switch billing account if you want to use 2 sources of GCloud credits.
+
+\end{enumerate}
+
+\section{Provision Your First Virtual Machine}
+
+In this section, we will create a virtual machine (VM) for us to operate with. A VM is a software-based representation of a physical computer. It allows you to run multiple operating systems and applications on a single physical machine. Think of it as a computer within a computer. \\
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.5\textwidth]{images/virtual-machine.png}
+    \caption{Create a virtual machine}
+    \label{fig:virtual-machine}
+\end{figure}
+ 
+Go ahead and provision your first virtual machine on the grant that you'd created. Simply click on Compute Engine $\longrightarrow$ Virtual Machine Instances. Once you've clicked on "Create", you'll notice many options. 
+
+\begin{enumerate}
+    \item First, change the name to something that you can remember, for example ``my-first-webserver''. 
+    \item Second, we won't be needing a very large machine or much memory at all. Select a smaller machine (e.g., \verb"e2-micro"), and watch the cost go down on the right. Mine says \$7.11 per month.
+    \item Third, we will be accessing the webpage you create through HTTP; therefore, in the Firewall settings, check all the boxes (i.e., ``Allow HTTP, HTTPS, and Load Balancer Health Checks'').
+\end{enumerate}
+
+At this time, you do not need to change any of the other fields, but I would encourage that you familiarize yourself with what they mean. Feel free to create your machine when ready. \\
+
+Once you've created your VM, it should take a couple minutes to create (the status will be spinning). You'll notice a green checkmark when it is ready. Login to it \verb"SSH" under connect. Note down the \verb"External IP", which is its IP address to the outside world; we'll need it for later. (If you wish, you could even \verb"SSH" to that address.) \\
+
+
+\section{Deploy Your Capability}
+
+In Linux, there are a few commands that you should remember: \verb"apt-get update" and \verb"apt-get install <command>". The first command updates the packages if any are outdated, and the second command installs the package. For your VMs, you may need to type \verb"sudo" in front, which gives you root privileges. \\
+
+For this lab, you'll need to install Apache Web server, which you can do with:
+
+\begin{itemize}
+    \item \verb"sudo apt update"
+    \item \verb"sudo apt-get install apache2"
+\end{itemize}
+
+In an editor of your choice (e.g., \emph{vim}, \emph{nano}, \emph{emacs}, \emph{gedit}, etc.), open up this file 
+
+\begin{itemize}
+    \item \verb"/var/www/html/index.html"
+\end{itemize}
+
+Alternatively, you can create the file locally, and then upload it. There may be an \verb"index.html" already in that directory that you'll need to overwrite. If you're worried about losing what was there originally, you can always copy the file. Finally, since this file is in a protected directory, you may also need to use \verb"sudo" in front of each command. \\
+
+In the HTML file, use the following text while replacing the text words between the double parentheses with the appropriate words.
+
+\begin{verbatim}
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Hello, World!</title>
+</head>
+<body>
+    <h1>Hello, World!</h1>
+    My name is ((YOUR NAME)). My LDAP is ((YOUR LDAP)). 
+    I LOVE Natural Language Processing.
+</body>
+</html>
+\end{verbatim}
+
+\section{Enabling GPUs on Your Account}
+
+In this course, for homeworks, labs, and the project, you will need specialized hardware in order to meaningfully optimize and run your algorithms (e.g., LLMs). You can rent GPUs from Google, albeit at greater cost, which you will need to be mindful of. These resources require an increase in quota of GPU's. \textbf{\emph{Please do this immediately, as it may take up to two weeks for the approval to arrive.}} \\
+
+To access GPUs from GCP, you need to increase your quota. In your \href{http://console.cloud.google.com}{console}, navigate to \emph{Quotas \& System Limits} for the project that you have resources in. (Note: GPUs will \emph{not} work allowed for the free \$300 credit. You must use the cloud credit that I have provided.) You can filter for GPUs in all regions with \emph{GPUs (all regions)}. Increase the value to 1, which is your maximum.
+
+\begin{figure}
+     \centering
+     \begin{subfigure}[b]{0.49\textwidth}
+         \centering
+         \includegraphics[width=\textwidth]{images/iam-quota-sidebar.png}
+         \caption{Access quotas under IAM}
+         \label{subfig:quotas-gpu}
+     \end{subfigure}
+     \hfill
+     \begin{subfigure}[b]{0.49\textwidth}
+         \centering
+         \includegraphics[width=\textwidth]{images/quotas-gpus.png}
+         \caption{Increase GPU count to at least 1}
+         \label{subfig:gpu-count}
+     \end{subfigure}
+\end{figure}
+
+
+% \begin{figure}[h]
+%     \centering
+%     \includegraphics[width=0.9\textwidth]{images/quotas-gpus.png}
+%     \caption{Accept your google cloud credits}
+%     \label{fig:cloud-grant}
+% \end{figure}
+
+\section{Turn In Your Lab}
+
+Navigate to Gradescope and turn in screenshots of
+
+\begin{enumerate}
+    \item a screenshot of the e-mail verification that Google has received your request to increase your GPU credit
+    \item your webpage with the address. Your screenshot should look like Fig.~\ref{fig:simple-hello-world}. 
+\end{enumerate}
+
+\textbf{Don't forget to delete your instance; you will be charged otherwise.}
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=0.9\textwidth]{images/simple-hello-world-server.png}
+    \caption{Hello World! Your first web application.}
+    \label{fig:simple-hello-world}
+\end{figure}
+
+\end{document}
+

@@ -1,0 +1,97 @@
+\documentclass[paper=a4, fontsize=11pt]{scrartcl} % A4 paper and 11pt font size
+
+\usepackage{multicol}
+
+\newcommand{\weekno}{2}
+\newcommand{\labno}{2}
+\newcommand{\duedate}{January 25, 2027}
+\input{includes/lecture-notes}
+\author{
+    \textbf{Docker Images and Containers} 
+}% INFORMATION
+
+\begin{document} \maketitle 
+
+In this lab, we are going to explore the use of Docker containers. If you would like access to a Linux environment, feel free to make use of your \$50 credit from Google Cloud Platform and \href{https://console.cloud.google.com/compute/instances?authuser=1&project=neu-cs6220}{create a VM}. To do so, peruse some \href{https://docs.google.com/document/d/1LT-sIURXB_er67WOsvuzgZhp7d_C6NnBf0c7ghJntR4/}{helpful instructions} on \href{https://console.cloud.google.com/}{Google Cloud Platform}.
+
+\section{An Introduction to Docker}
+
+Different companies use different tools for development and different work environments, but Docker has emerged as a nearly universal environment specification tool. It is one of the most useful and common delivery mechanism in industry today. \\
+
+Docker \url{http://www.Docker.com} enables users to specify the operating system, environment variables, software packages, libraries, versioning, and more, in order for anyone to run any program. This is useful in a number ways. For example, say we want to run a multi-computer job, passing \emph{Docker containers} to each of the nodes in the cluster is one way to have repetitive and predictable behavior when doing large scale compute. \\
+
+There are two essential Docker units: a \textbf{container} and a \textbf{container image}.
+
+\begin{enumerate}
+    \item A \textbf{container} is a sandboxed process on your machine that is isolated from all other processes on the host machine. That isolation leverages kernel namespaces and cgroups, features that have been in Linux for a long time. Docker has worked to make these capabilities approachable and easy to use. To summarize, a container:
+    \begin{enumerate}
+        \item is a runnable instance of an image. You can create, start, stop, move, or delete a container using the DockerAPI or CLI. 
+        \item can be run on local machines, virtual machines or deployed to the cloud.
+        \item is portable (can be run on any OS).
+        \item is isolated from other containers and runs its own software, binaries, and configurations.
+    \end{enumerate}
+
+    \item When running a container, it uses an isolated filesystem. This custom filesystem is provided by a \textbf{container image}. Since the image contains the container’s filesystem, it must contain everything needed to run an application - all dependencies, configurations, scripts, binaries, etc. The image also contains other configuration for the container, such as environment variables, a default command to run, and other metadata.
+\end{enumerate}
+
+Go ahead and download and install Docker. The getting started guide on Docker has detailed instructions for setting up Docker on 
+
+\begin{itemize}
+    \item Mac \url{https://docs.docker.com/desktop/install/mac-install/},
+    \item Linux \url{https://docs.docker.com/install/linux/docker-ce/ubuntu}
+    \item Windows \url{https://docs.docker.com/docker-for-windows/install}.
+\end{itemize}
+
+\section{Executing Your ``Hello World''}
+
+For this lab, we'll start with creating a Dockerfile in your submission folder. Specify the operating system and version of Python in the Dockerfile. You will subsequently need to install Python and libraries that you anticipate importing. Do not add the data into the image; you will need to pass that into the container with the \verb"-v" Docker option.
+
+% Taken from 
+% https://www.codewithjason.com/docker-hello-world-app/
+
+For example, here's the most basic \verb"Dockerfile":
+
+\begin{lstlisting}[language=Dockerfile]
+FROM ubuntu:20.04
+
+RUN apt update && apt install -y sbcl
+WORKDIR /usr/src
+\end{lstlisting}
+
+For this assignment, you'll set up your Docker environment and the appropriate versions of Python. Specifically,
+
+\begin{enumerate}
+    \item Download and install Docker
+    \item Create your Dockerfile
+    \item Compile your Docker image
+    \item Screenshot a list of the Docker images available
+    \item Screenshot a list of the running Docker containers that include one with the image you created
+    \item Include both screenshots and the command you used in your write up
+\end{enumerate}
+
+\section{Specifying Ports and Storage}
+
+At times, you may need several resources from your host machine. For example, there may be some files that you'd like to grab or whole folders that you would like to access. Or, there may be instances where you'd like for the container to be exposed to network traffic. 
+
+\subsection{Volumes}
+
+Let's say there are some files that you wish to be made available to the container that you're running. There are a couple of ways to do so. You can either make then available with your Dockerfile or when you're starting a new container. Assuming that we've created an image, we can make a volume available with the \verb"-v" flag. \\
+
+\verb"docker run -it -v /Users/karl/Downloads:/home <some-image> /bin/bash" \\
+
+Take a couple of screenshot of your host machine and the corresponding folder in the Docker container.
+
+\subsection{Ports}
+
+Sometimes it's useful to expose a port so that you can run things like Jupyter Notebooks with the appropriate environments.  \\
+
+In this example, you'll download a Docker image from the universal Dockerhub registry. This registry hosts a large number of images, but you can find many other images elsewhere. If your machine doesn't find a particular image that you've built when you've typed \verb"docker run", Docker will automatically search for it at the Dockerhub registry or wherever specified. \\
+
+Similarly as above, you can either make them available in your Dockerfile or when you're starting a new container. In this lab, we can use the \verb"-p" command. \\
+
+\verb"docker run -it --rm -p 10000:8888 jupyter/tensorflow-notebook:latest" \\
+
+What will the above do? To get these to work on a GCP machine, you may have to edit the \href{https://console.cloud.google.com/networking/networks}{network}, which is outside the scope of this lab but will help you in your project.
+
+
+\end{document}

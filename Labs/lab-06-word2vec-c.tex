@@ -1,0 +1,78 @@
+\documentclass[paper=a4, fontsize=11pt]{scrartcl} % A4 paper and 11pt font size
+
+\usepackage{multicol}
+
+\newcommand{\weekno}{9}
+\newcommand{\labno}{6}
+\newcommand{\duedate}{March 15, 2027}
+\input{includes/lecture-notes}
+\author{
+    \textbf{Word2Vec} \\ 
+}% INFORMATION
+
+\begin{document}
+\maketitle
+
+In this lab, we're going to explore Mikolov's original \verb"word2vec" code, written in \verb"C", which was originally released \href{https://code.google.com/archive/p/word2vec/}{here} after \href{https://arxiv.org/abs/1310.4546}{publication}. Many of the links don't work anymore, including the link to the code on subversion, so you will need to clone it from \href{https://github.com/tmikolov/word2vec}{Github}. The code itself is robust and should run out of the box.
+
+\section{Installing Software}
+
+The C code was developed and works on Linux / Bash machines. It can work on Mac and Windows, but might need some tweaks. (For example, I had to change \verb"fgetc_unlocked" to \verb"getc_unlocked" on my Macbook Pro.) If you don't have a Linux / Bash machine (and I don't expect that anyone does), then you can either create a VM on GCP or use any Docker container. (Most Docker containers are in Linux, and the Docker image you created in Lab 2 works just fine.) \\
+
+Go ahead and clone \verb"word2vec" from \href{https://github.com/tmikolov/word2vec}{Mikolov's repository}, with the following line:
+
+{\small
+\begin{verbatim}
+$> git clone https://github.com/tmikolov/word2vec
+\end{verbatim}
+}
+
+You will need to install C and C++. Check out some resources for this \href{https://www.geeksforgeeks.org/how-to-install-gcc-compiler-on-linux/}{here}.
+
+\section{Run Word to Vec}
+
+Try out the demonstration with \verb"demo-word.sh". This will download a file called \verb"text-8k", train your neural network vectors, writes them out to file, and explores the vectors through an interactive command line. Depending on your machine. Running \emph{could} take a little while, depending on your machine. Notice in the shell script that it is default to \emph{twenty threads}.
+
+{\small
+\begin{verbatim}
+$> ./word2vec -train text8 -output vectors.bin -cbow 1 -size 200 -window 8 \
+   -negative 25 -hs 0 -sample 1e-4 -threads 20 -binary 1 -iter 15
+\end{verbatim}
+}
+
+However, you don't need to train to completion if you don't like. Just take a screenshot of it training. If you aren't training to completion, you can download the vectors from our \href{https://course.ccs.neu.edu/cs6120sp27/data/wikipedia/vectors-words.bin}{website}. You can do that with the following command:
+
+{\small
+\begin{verbatim}
+$> wget https://course.ccs.neu.edu/cs6120sp27/data/wikipedia/vectors-words.bin
+\end{verbatim}
+}
+
+Using either \verb"vectors-words.bin" or the vectors that you have trained, choose five interesting words and print out the nearest vectors to these words with their distances. The code to do this is entirely located in this repository. \\
+
+\section{Loading Vectors In with Gensim}
+
+It is often more useful to load the data into Python and manipulate the vectors, visualize, and calculate distances interactively. To do so, load the data into Python with the following code.
+
+{\small
+\begin{verbatim}
+    from gensim.models import KeyedVectors
+    model = KeyedVectors.load_word2vec_format('vectors.bin', binary=True)
+\end{verbatim}
+}
+
+Gensim is a package with considerable NLP capabilities. You will need to install it with \verb"pip install gensim". Then, after loading the file by reading the \verb"vectors.bin" file, you can access the vectors with
+
+{\small
+\begin{verbatim}
+    vector = model['word']
+\end{verbatim}
+}
+
+Go ahead and play around with the vectors in Python, but take a screenshot of a vector that you've loaded into Python.
+
+\section{Submit Your Screenshot}
+
+Go to \href{http://gradescope.com}{Gradescope} and submit the screenshots of (1) word2vec training, (2) the nearest neighbors and their distances to 5 words of your choice, and (3) iPython, Python, or Jupyter Notebook of a word vector.
+
+\end{document}

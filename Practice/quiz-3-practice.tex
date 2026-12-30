@@ -1,0 +1,251 @@
+\documentclass[paper=a4, fontsize=11pt]{scrartcl} % A4 paper and 11pt font size
+\usepackage{multicol}
+\usepackage{enumitem,amssymb}
+
+\newcommand{\weekno}{3}
+\newcommand{\quizno}{3}
+\newcommand{\duedate}{February 23, 2026 }
+\input{Practice/includes/quiz-template}
+% \author{
+%     \vspace{-3cm}
+% }% INFORMATION
+
+% Needed to create checklist
+\newlist{todolist}{itemize}{2}
+\setlist[todolist]{label=$\square$}
+
+
+\begin{document}
+\maketitle
+\vspace{-2.5cm}
+
+\section{Bigram/Trigram Language Models}
+\label{Q:BiTriGram}
+
+Assume that every sentence in the training corpus begins with two start tokens 
+\texttt{<s> <s>} and ends with the end token \texttt{</s>}. 
+These boundary tokens are included when computing counts.
+
+Consider the sentence:
+
+\[
+<s> \; <s> \; the \; dog \; chased \; the \; cat \; </s>
+\]
+
+The following counts were observed:
+
+\begin{center}
+\begin{tabular}{|l|l|l|}
+\hline
+$C(<s>) = 100$ & $C(the) = 200$ & $C(dog) = 50$ \\ \hline
+$C(chased) = 40$ & $C(cat) = 30$ & \\ \hline
+
+$C(<s>, <s>) = 100$ & $C(<s>, the) = 60$ & $C(the, dog) = 40$ \\ \hline
+$C(the, cat) = 30$ & $C(dog, chased) = 25$ & $C(chased, the) = 20$ \\ \hline
+$C(cat, </s>) = 15$ & & \\ \hline
+
+$C(<s>, <s>, the) = 50$ &
+$C(<s>, the, dog) = 35$ &
+$C(the, dog, chased) = 15$ \\ \hline
+$C(dog, chased, the) = 10$ &
+$C(chased, the, cat) = 5$ &
+$C(the, cat, </s>) = 12$ \\ \hline
+\end{tabular}
+\end{center}
+
+\newpage
+\setcounter{section}{0}
+\section{Solutions}
+
+Sentence:
+\[
+<s> <s> \; the \; dog \; chased \; the \; cat \; </s>
+\]
+
+\begin{enumerate}[label=\arabic*.]
+
+\item \textbf{Bigram Probability} \[
+P =
+P(the|<s>)
+P(dog|the)
+P(chased|dog)
+P(the|chased)
+P(cat|the)
+P(</s>|cat)
+\]
+
+\[
+=
+\frac{60}{100}
+\times
+\frac{40}{200}
+\times
+\frac{25}{50}
+\times
+\frac{20}{40}
+\times
+\frac{30}{200}
+\times
+\frac{15}{30}
+\]
+
+\[
+= 0.6 \times 0.2 \times 0.5 \times 0.5 \times 0.15 \times 0.5
+\]
+
+\[
+= 0.00225
+\]
+
+\item \textbf{Trigram Probability} \[
+P =
+P(the|<s>,<s>)
+P(dog|<s>,the)
+P(chased|the,dog)
+P(the|dog,chased)
+P(cat|chased,the)
+P(</s>|the,cat)
+\]
+
+\[
+=
+\frac{50}{100}
+\times
+\frac{35}{60}
+\times
+\frac{15}{40}
+\times
+\frac{10}{25}
+\times
+\frac{5}{20}
+\times
+\frac{12}{30}
+\]
+
+\[
+= 0.5 \times 0.5833 \times 0.375 \times 0.4 \times 0.25 \times 0.4
+\]
+
+\[
+\approx 0.00438
+\]
+
+\item \textbf{Higher Training Likelihood} The trigram model generally achieves higher training likelihood because it conditions on more context and can fit observed sequences more precisely.
+
+\item \textbf{Data Sparsity} The trigram model is more prone to data sparsity because the number of possible contexts increases substantially.
+
+\end{enumerate}
+
+\vspace{0.5cm}
+
+\section{Add-One Smoothing}
+\label{Q:Add1Smoothing}
+
+Continue using a bigram language model. Assume vocabulary size $V = 500$. In addition to the counts given in Question~\ref{Q:BiTriGram}, assume:
+
+\[
+C(cat, slept) = 0
+\]
+
+Consider the sentence:
+
+\[
+<s> \; the \; cat \; slept \; </s>
+\]
+
+\begin{enumerate}
+\item Compute the MLE bigram probability of the full sentence.
+\item Compute the add-one smoothed bigram probability of the full sentence.
+\item Explain precisely why the MLE model assigns zero probability.
+\item State one drawback of add-one smoothing.
+\end{enumerate}
+
+\setcounter{section}{1}
+\section{Solutions}
+
+Sentence:
+\[
+<s> \; the \; cat \; slept \; </s>
+\]
+
+\begin{enumerate}
+
+\item \textbf{MLE Bigram Probability} \[
+P =
+P(the|<s>)
+P(cat|the)
+P(slept|cat)
+P(</s>|slept)
+\]
+
+We use counts from Part (b):
+
+\[
+P(the|<s>) = \frac{60}{100}
+\]
+
+\[
+P(cat|the) = \frac{30}{200}
+\]
+
+\[
+P(slept|cat) = \frac{0}{30} = 0
+\]
+
+Since one factor is zero,
+
+\[
+P = 0
+\]
+
+\item \textbf{Add-One Smoothed Probability} Add-one formula:
+
+\[
+P(w_i | w_{i-1}) =
+\frac{C(w_{i-1}, w_i) + 1}
+{C(w_{i-1}) + V}
+\]
+
+Compute each term:
+
+\[
+P(the|<s>) = \frac{60+1}{100+500}
+= \frac{61}{600}
+\]
+
+\[
+P(cat|the) = \frac{30+1}{200+500}
+= \frac{31}{700}
+\]
+
+\[
+P(slept|cat) = \frac{0+1}{30+500}
+= \frac{1}{530}
+\]
+
+\[
+P(</s>|slept) = \frac{0+1}{0+500}
+= \frac{1}{500}
+\]
+
+Final probability:
+
+\[
+P =
+\frac{61}{600}
+\times
+\frac{31}{700}
+\times
+\frac{1}{530}
+\times
+\frac{1}{500}
+\]
+
+\item \textbf{Why Zero Under MLE?} Because the bigram $(cat, slept)$ was never observed, its MLE probability is zero. In an n-gram model, a single zero term causes the entire sentence probability to be zero.
+
+\item \textbf{Drawback of Add-One} Add-one smoothing distributes probability mass uniformly to all unseen events, which overly penalizes frequent events and generally produces poor probability estimates.
+
+\end{enumerate}
+
+
+\end{document}

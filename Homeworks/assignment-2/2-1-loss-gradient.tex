@@ -1,0 +1,20 @@
+Derive the gradient for the BCE loss $\mathcal{L}(\hat{y}, y)$, the last block in Fig.~\ref{fig:dnn-blocks}, with respect to its input, $\hat{y}$. (Note, this is \emph{not} the input of the entire function, but rather the input to the loss function.). Recall the BCE equation in~\eqref{eq:bce-loss-forward}:\\
+
+\begin{equation}
+    \mathcal{L}(\hat{y}, y) = -\frac{1}{N} \sum_i^N y^{(i)} \log \hat{y}^{(i)} + (1 - y^{(i)}) \log (1 - \hat{y}^{(i)})
+    \nonumber
+\end{equation}
+
+Write your solution to:
+
+\begin{equation}
+    \frac{ \partial \mathcal{L} }{\partial \hat{y}} = ?? \nonumber
+\end{equation}
+
+% \begin{equation}
+%     \mathcal{L}_{X, y} (W, b) = \sum_B y_i \log \sigma(W, x, b) + (1 - y_i) \log( 1 - \sigma(W, x, b))
+% \end{equation}
+% where
+% \begin{equation}
+%     f(W, x, b) = \sigma(WX + b) \nonumber
+% \end{equation}

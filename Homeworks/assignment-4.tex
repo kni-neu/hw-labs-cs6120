@@ -1,0 +1,354 @@
+\documentclass[paper=a4, fontsize=11pt]{scrartcl} % A4 paper and 11pt font size
+
+\usepackage{multicol}
+
+\newcommand{\weekno}{6}
+\newcommand{\assignment}{4}
+\newcommand{\duedate}{March 15, 2027}
+\input{includes/hw-template}
+\author{
+    \textbf{YOUR NAME + LDAP}
+}% INFORMATION
+
+
+\begin{document}
+\maketitle
+
+In this assignment, we will implement an auto-correct algorithm that can be used (in real-time) to determine the most logical correct word substitute for a misspelled word. We will be using the \href{https://course.ccs.neu.edu/cs6120sp27/data/twitter/en_US.twitter.txt}{Twitter corpus}, which has nearly 50k lines of text to parse through. The dataset is at:
+
+{\small
+\begin{verbatim}
+https://course.ccs.neu.edu/cs6120sp27/data/twitter/en_US.twitter.txt
+\end{verbatim}
+}
+
+We will be preprocessing the sentences, building bigram and trigram distributions, and subsequently autocompleting words.
+
+% \begin{enumerate}
+%     \item Discern which author the passage could have come from
+%     \item Predict the next word to be written using a bi-gram model
+% \end{enumerate}
+
+
+\section{Preprocessing and Vocabulary}
+\label{sec:pre-processing}
+
+In this question, you will prepare the data for training and inference. Your training data will consist of tweets in \verb"en_US.twitter.txt". because each tweet is delineated by a line break, \verb"\n", split the data into sentences using the \verb"\n" as the delimiter, where each training sample is a line in the data. You will be filling out the sub-functions calls (\verb"read_and_tokenize_sentences", \verb"get_words_with_nplus_frequencies" and \verb"replace_oov_words_by_unk") in the following \verb"preprocess_data" method.
+
+{\footnotesize
+\begin{verbatim}
+def preprocess_data(filename, count_threshold, special_tokens,
+                    sample_delimiter='\n', split_ratio=0.8):
+    """
+    Ungraded: You do not need to change this function.
+
+    Preprocess data, i.e.,
+        - Find tokens that appear at least N times in the training data.
+        - Replace tokens that appear less than N times by "<unk>" .
+    Args:
+        count_threshold: Words whose count is less than this are
+                      treated as unknown.
+
+    Returns:
+        training_data = list of lists denoting tokenized sentence. This looks like
+                        the following:
+ 
+                        [ ["this", "<unk>", "example"], 
+                          ["another", "sentence", "<unk>", "right"],
+                         ...
+                        ] 
+        test_data = Same format as above.
+        vocabulary = list of vocabulary words. This looks like the following:
+
+                        ["vocab-word-1", "vocab-word-2", etc.]
+    """
+
+    # Create sentences and tokenize the data to create a list of strings. 
+    tokenized_data = read_and_tokenize_sentences(filename, sample_delimiter)
+
+    # Create the training / test splits
+    train_size = int(len(tokenized_data) * split_ratio)
+    train_data = tokenized_data[0:train_size]
+    test_data = tokenized_data[train_size:]
+
+    # Get the closed vocabulary using the train data
+    vocabulary = get_words_with_nplus_frequency(train_data, count_threshold)
+
+    # For the train data, replace less common words with unknown token
+    train_data_replaced = replace_oov_words_by_unk(
+        train_data, vocabulary, unknown_token = special_tokens.unknown_token)
+
+    # For the test data, replace less common words with "<unk>"
+    test_data_replaced = replace_oov_words_by_unk(
+        test_data, vocabulary, unknown_token = special_tokens.unknown_token)
+
+    return train_data_replaced, test_data_replaced, vocabulary
+\end{verbatim}
+}
+
+Note: in the code that you are to implement, you will notice an argument called \verb"special_tokens". We can create such an object with:
+
+{\footnotesize
+\begin{verbatim}
+class SpecialTokens:
+  def __init__(self, start_token = "<s>", end_token = "<e>", unknown_token = "<unk>"):
+    self.start_token = start_token
+    self.end_token = end_token
+    self.unknown_token = unknown_token
+
+special_tokens = SpecialTokens()
+\end{verbatim}
+}
+
+\subsection{Read and Tokenize Data}
+
+Language Models rely on \emph{tokens}, where algorithms (like ChatGPT) predict the next token based on what tokens appeared before it. There are several tools that are highly optimized and industry standard for removing punctuation and delimiting words. In this homework, build the language model for tweets by tokenizing each tweet with the NLTK library (i.e., \verb"nltk.word_tokenize(tweet)"). While each token is typically delimited by spaces, punctuation, and numbers, we define a \emph{data sample} as a \emph{tweet} delimited by a newline.\\
+
+You will notice that there can be an inordinate number of words in the English lexicon, but many don't often get used, and therefore we should not be recommending them as the next predicted word. That is, we should be practical by choosing words that occur frequently enough that they are worth modeling and adding to our \emph{vocabulary}. Since the corpus is relatively small, let us use a minimum frequency of \emph{2}. \\
+
+We will be using words as tokens, but we must also add special tokens that are more for data processing and not a part of the English \emph{language}. These denote specific contextual information about the sequence of words. We will use a start token (i.e., \verb"<s>") and an end token (i.e., \verb"<e>") for words that occur at the beginning or end of the sentence. These are the additional special tokens (along with the \verb"<unk>" token.)
+
+
+\subsection{Handling OOV}
+
+If your model encounters a word that it never saw during training, it won't have an input word to help it determine the next word to suggest. The model will not be able to predict the next word because there are no counts for the current word. \\
+
+This 'new' word is called an 'unknown word', or out of vocabulary (OOV) words.
+The percentage of unknown words in the test set is called the OOV rate.
+To handle unknown words during prediction, use a special token to represent all unknown words 'unk'. \\
+
+Modify the training data so that it has some 'unknown' words to train on.
+Words to convert into "unknown" words are those that do not occur very frequently in the training set.
+Create a list of the most frequent words in the training set, called the closed vocabulary .
+Convert all the other words that are not part of the closed vocabulary to the token 'unk'.
+
+\section{N-Gram Counting}
+\label{sec:n-gram-counting}
+
+You will find that the easiest estimate of word distributions is simply to count the frequency of words relative to the corpus. In this section, you will implement a function that returns a dictionary of n-gram counts, given the tokens and data extracted in Q\ref{sec:pre-processing}.
+
+{\footnotesize
+\begin{verbatim}
+def count_n_grams(data, n, special_tokens):
+    """
+    Count all n-grams in the data
+
+    Args:
+        data: List of lists of words
+        n: Number of words in a sequence
+        special_tokens: A structure that contains:
+          - start_token = "<s>"
+          - end_token = "<e>"
+          - unknown_token = "<unk>"
+
+    Returns:
+        A dictionary that maps a tuple of n-words to its frequency
+    """
+
+    # Initialize dictionary of n-grams and their counts
+    n_grams = {}
+    <YOUR-CODE-HERE>
+    return n_grams
+\end{verbatim}
+}
+
+To visualize how one transitions from $n$-grams to $n+1$-grams, it is sometimes easier and more intuitive to print out a probability matrix, which can be constructed from counts. We have borrowed a function called \verb"make_count_matrix" on the \href{https://course.ccs.neu.edu/cs6120sp27/data/twitter/utils.py}{the course website}, which you can leverage. Test your functions out with a probability matrix. The vertical axis of the matrix will be the current $n$-grams and the horizontal axis of the matrix will be a new word that is added to make the $n+1$-gram. Test using very small sets to understand if it is working. Once you've downloaded \href{https://course.ccs.neu.edu/cs6120sp27/data/twitter/utils.py}{utils.py}, the following code will help you with debugging:
+
+{\footnotesize
+\begin{verbatim}
+!wget -nc https://course.ccs.neu.edu/cs6120sp27/data/twitter/utils.py
+
+import utils
+
+def make_probability_matrix(n_plus1_gram_counts, vocabulary, k):
+    count_matrix = utils.make_count_matrix(n_plus1_gram_counts, unique_words)
+    count_matrix += k
+    prob_matrix = count_matrix.div(
+           count_matrix.sum(axis=1) + k*len(vocabulary), axis=0)
+    return prob_matrix
+
+sentences = [['i', 'like', 'a', 'cat'],
+                 ['this', 'dog', 'is', 'like', 'a', 'cat']]
+unique_words = list(set(sentences[0] + sentences[1]))
+bigram_counts = count_n_grams(sentences, 2, SpecialTokens())
+
+print("bigram counts")
+display(utils.make_count_matrix(bigram_counts, unique_words))
+
+print("bigram probabilities")
+display(make_probability_matrix(bigram_counts, unique_words, k=1))
+\end{verbatim}
+}
+
+Your count matrix should look like this:
+
+\begin{center}
+\includegraphics[scale=0.55]{images/count-matrix.png}
+\end{center}
+
+\section{Estimate the Probabilities}
+
+Estimate the probability of a word given the prior $n$ words using the $n$-gram counts.
+
+\begin{equation}
+    \hat{P}(w_t | w_{t-n} \dots w_{t-1}) = \frac{C(w_{t-n}\dots w_{t-1}, w_t) + k}{C(w_{t-n}\dots w_{t-1}) + k|V|} 
+\end{equation}
+
+Note the introduction of the parameter $k = 1.0$. This is a \emph{smoothing} parameter for when there are no occurrences of a sequence of words. We will incorporate $k$ into our model object. Write the function that estimates the probabilities of the next possible word given a prior $n$-gram. That is, complete the code in \verb"estimate_probabilities" with the following function signature:
+
+{\footnotesize
+\begin{verbatim}
+def estimate_probabilities(context_tokens, ngram_model):
+    """
+    Estimate the probabilities of a next word using the n-gram counts 
+    with k-smoothing
+
+    Args:
+        word: next word
+        previous_n_gram: A sequence of words of length n
+        ngram_model: a structure that contains: 
+            - n_gram_counts: Dictionary of counts of n-grams
+            - n_plus1_gram_counts: Dictionary of counts of (n+1)-grams
+            - vocabulary_size: number of words
+            - k: positive constant, smoothing parameter
+
+    Returns:
+        A dictionary mapping from next words to probability
+    """
+    probabilities = {}
+    <YOUR-CODE-HERE>
+    return probabilities
+\end{verbatim}
+}
+
+In the above, we pass a model object structured called \verb"ngram_model". Include all the parameters into the object, including $k$. You can save the results from Q\ref{sec:n-gram-counting} into the following model class.
+
+{\footnotesize
+\begin{verbatim}
+class NGramModel:
+  def __init__(self, n_gram_counts, n_plus1_gram_counts, vocab_size, k = 1.0):
+  
+    # dictionary of n grams counts
+    self.n_gram_counts = n_gram_counts 
+    # dictionary of n+1 grams counts
+    self.n_plus1_gram_counts = n_plus1_gram_counts 
+    # number of words
+    self.vocabulary_size = vocab_size 
+    # positive constant, smoothing parameter 
+    self.k: k    
+\end{verbatim}
+}
+
+\section{Infer N-Grams}
+
+Now to put it all together. Write a function that uses the models that you've created, and predicts the next word (the word with the maximum probability). 
+
+{\footnotesize
+\begin{verbatim}
+def predict_next_word(sentence_beginning, model):
+  '''
+  Argument:
+    sentence_beginning: a string
+    model: an NGramModel object
+
+  Returns:
+    a string with the next word that his most likely to appear after the 
+    sentence_beginning input using the define model
+  '''
+  return next_word    
+\end{verbatim}
+}
+
+We will be using your function to find the next word that might appear from the beginning of a few sentences. You can simulate this testing process by predicting the next word from our understanding of trigrams and bigrams, which we can define via the \verb"n_gram_model" model object as below.
+
+{\small
+\begin{verbatim}
+train_data, test_data = preprocess_data("en_US.twitter.txt", 2)
+
+trigram_model = NGramModel(
+    count_n_grams(data, 2, SpecialTokens()),
+    count_n_grams(data, 3, SpecialTokens()),
+    vocabulary,
+    k = 1.0
+)
+
+predict_next_word("The next word is", n_gram_model)
+\end{verbatim}
+}
+
+\section{Extra Credit: Stylistic N-Grams}
+
+Process the three datasets:
+
+\begin{itemize}
+    % \item \href{https://www.gutenberg.org/cache/epub/59603/pg59603.txt}{Ernest Hemingway ({\tiny https://www.gutenberg.org/cache/epub/59603/pg59603.txt})}
+    \item \href{https://course.ccs.neu.edu/cs6120sp27/data/hemingway/hemingway-edit.txt}{Earnest Hemingway}({\tiny \href{https://course.ccs.neu.edu/cs6120sp27/data/hemingway/hemingway-edit.txt}{https://course.ccs.neu.edu/cs6120sp27/data/hemingway/hemingway-edit.txt}})
+    \item 
+    \href{https://www.gutenberg.org/cache/epub/100/pg100.txt}{William Shakespeare: ({\tiny https://www.gutenberg.org/cache/epub/100/pg100.txt})}
+    \item \href{https://www.gutenberg.org/cache/epub/12242/pg12242.txt}{Emily Dickinson ({\tiny {https://www.gutenberg.org/cache/epub/12242/pg12242.txt}})}
+\end{itemize}
+
+Using a partial sentence as the context, provide the next most probable word. Identify the most likely writing style between the three authors, and subsequently use the $n$-gram modeling approaches to provide the ten words in the most likely style that have the highest probability of occurring next. To help with autograding, implement them in the following Class, where we will be initializing an object of type \verb"StyleGram" and subsequently running the function \verb"write_in_style_ngram"\\
+
+{\footnotesize
+\begin{verbatim}
+class StyleGram:
+
+    def __init__(self, style_files):
+        """
+        We will only be passing style_files in. All your processing and 
+        training should be done by the time this function retunrs.
+        """
+        self.style_files = style_files
+        <YOUR-CODE-HERE>
+        return
+
+    def write_in_style_ngram(self, passage, k = 10):
+    """
+    Takes a passage in, matches it with a style, given a list of
+    filenames, and predicts the next word that will appear
+    using an n-gram model (n of your choosing). 
+        
+    Args:
+        passage: A string that contains a passage
+        style_file: a list of filenames to be used to determine the style
+        
+    Returns:
+         k words <string>
+         k probabilities associated with each word <float>
+         index of "style" (e.g., 0 for 1st file) <int8>
+         probability associated with the style <float>
+    """
+      % <YOUR-CODE_HERE>
+      return words, probabilities, style_file, probability_style
+    \end{verbatim}
+}
+
+Hint: With the preprocessing steps, you should be able to make a rudimentary classifier similar to what you have built in homework 2, that can take a single passage and determine which author produced it.
+
+\vspace{2cm}
+{\normalfont\LARGE\bfseries Submission Instructions}
+
+There are several artifacts that you will need to upload to Gradescope. These include:
+
+\begin{itemize}
+    \item \textbf{Required} Your code with all of the functions above in a file called \verb"assignment4.py". The related functions and classes that we'll be expecting are:
+    \begin{description}
+        \item[Q1]: Preprocessing
+        \begin{itemize}
+            \item \verb"preprocess_data"
+            \item \verb"read_and_tokenize_sentences"
+            \item \verb"get_words_with_nplus_frequency"
+            \verb"replace_oov_words_by_unk"
+        \end{itemize}
+        \item[Q2]: \verb"count_n_grams"
+        \item[Q3]: \verb"estimate_probabilities"
+        \item[Q4]: \verb"predict_next_word"
+        \item[EC - 10pts] The Class \verb"StyleGram"
+    \end{description} 
+    \item \textbf{Optional} - Any descriptions of your algorithm, considerations, and specifics in a \verb"assignment4.pdf". If you attacked the extra credit problem, this is most useful for us to understand.
+\end{itemize}
+
+
+
+\end{document}

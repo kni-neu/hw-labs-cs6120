@@ -1,0 +1,68 @@
+\documentclass[paper=a4, fontsize=11pt]{scrartcl} % A4 paper and 11pt font size
+
+\usepackage{multicol}
+
+\newcommand{\weekno}{2}
+\newcommand{\assignment}{2}
+\newcommand{\duedate}{February 27, 2025 }
+\input{includes/hw-template}
+\author{
+    \textbf{YOUR NAME + LDAP}
+}% INFORMATION
+
+
+\begin{document}
+\maketitle
+
+In this assignment, we will implement an auto-correct algorithm that can be used (in real-time) to determine the most logical correct word substitute for a mispelled word.
+
+\begin{itemize}
+    \item \href{https://www.gutenberg.org/cache/epub/59603/pg59603.txt}{Ernest Hemingway ({\tiny https://www.gutenberg.org/cache/epub/59603/pg59603.txt})}
+    \item 
+    \href{https://www.gutenberg.org/cache/epub/100/pg100.txt}{William Shakespeare: ({\tiny https://www.gutenberg.org/cache/epub/100/pg100.txt})}
+    \item \href{https://www.gutenberg.org/cache/epub/12242/pg12242.txt}{Emily Dickinson ({\tiny {https://www.gutenberg.org/cache/epub/12242/pg12242.txt}})}
+\end{itemize}
+
+Delete the header and trailer (anything related to Project Gutenberg) so that you don't use unrelated text. Preprocess these files as you had previously done in Assignment 0, where each file was broken down into all the words. These authors are sufficiently different in tone and wording.
+
+\begin{enumerate}
+    \item Discern which author the passage could have come from
+    \item Predict the next word to be written using a bi-gram model
+\end{enumerate}
+
+\section{Create Bigram Distributions}
+
+\begin{verbatim}
+def bigram_table(corpus):
+  return table
+\end{verbatim}
+
+\section{Infer on Bigrams}
+
+(Hint: With the preprocessed word frequencies, you should be able to make a rudimentary classifier that can take a single passage and determine which author produced it.) 
+
+\vspace{1cm}
+
+Submit your code with the following function signature.
+
+\begin{verbatim}
+def write_in_style_bigram(passage, style_files):
+  """
+  Takes a passage in, matches it with a style, given a list of
+  filenames, and predicts the next word that will appear
+  using a bigram model. 
+
+  Args:
+    passage: A string that contains a passage
+    style_file: a list of filenames that will be used to determine the style
+
+  Returns:
+    a single word in the form of a string
+  """
+  % <YOUR-CODE_HERE>
+  return []
+\end{verbatim}
+
+
+
+\end{document}

@@ -1,0 +1,392 @@
+\documentclass[paper=a4, fontsize=11pt]{scrartcl}
+
+\newcommand{\weekno}{11}
+\newcommand{\labno}{L07.1}
+\newcommand{\duedate}{March 29, 2027}
+
+\usepackage[top=1in, bottom=1.5in, left=1in, right=1in]{geometry}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage{extramarks}
+\usepackage[usenames,dvipsnames]{color}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage{courier}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{colortbl}
+
+\usepackage[english]{babel}
+\usepackage{amsmath,amsfonts,amsthm}
+
+\usepackage{hyperref}
+\hypersetup{
+  colorlinks   = true,
+  urlcolor     = blue,
+  linkcolor    = blue,
+  citecolor   = red
+}
+
+\pagestyle{fancyplain}
+\fancyhead{}
+\fancyfoot[L]{}
+\fancyfoot[C]{}
+\fancyfoot[R]{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+\setlength{\headheight}{13.6pt}
+
+\setlength\parindent{0pt}
+
+% \usepackage{enumitem}
+% \setlist{topsep=0em, itemsep=0em}
+
+\DeclareFixedFont{\ttb}{T1}{txtt}{bx}{n}{8}
+\DeclareFixedFont{\ttm}{T1}{txtt}{m}{n}{8}
+
+\definecolor{dkgreen}{rgb}{0,0.6,0}
+\definecolor{gray}{rgb}{0.5,0.5,0.5}
+\definecolor{mauve}{rgb}{0.58,0,0.82}
+\definecolor{codegray}{rgb}{0.95,0.95,0.95}
+
+\lstset{
+    columns=flexible,
+    aboveskip=5mm,
+    belowskip=5mm,
+    keepspaces=true,
+    showstringspaces=false,
+    basicstyle=\ttfamily\small,
+    commentstyle=\color{gray},
+    keywordstyle=\color{black},
+    stringstyle=\color{black},
+    backgroundcolor=\color{codegray},
+    frame=single,
+    breaklines=true
+}
+
+\usepackage{eso-pic}
+\newcommand\AtPageUpperRight[1]{\AtPageUpperLeft{%
+   \makebox[\paperwidth][r]{#1}}}
+
+\newcommand{\horrule}[1]{\rule{\linewidth}{#1}}
+
+\title{	
+\normalfont \normalsize
+\textsc{Northeastern University, Khoury College of Computer Science} \\ [25pt]
+\horrule{0.5pt} \\[0.4cm]
+\huge CS 6120 Natural Language Processing --- Lab \labno \\ 
+\Large \textbf{March 29, 2027 \ \ (Week 11)} \\
+\horrule{2pt} \\[0.2cm]
+}
+
+\author{
+    \textbf{LLM Serving and User Interface on HPC}
+}
+
+\AddToShipoutPictureBG*{%
+  \AtPageUpperRight{\raisebox{-\height}{\includegraphics[width=3cm]{../images/logo}}}}
+
+\date{}
+
+\begin{document}
+\maketitle
+% \vspace{-0.7cm}
+
+In this lab, we're going to serve our own Large Language Model with Ollama using the Streamlit front-end library. Large Language Models work best with GPUs because Transformers are computationally expensive. If you do not have one, you can use Northeastern's Explorer HPC cluster's GPU resources. Most of the material that you'll need can be found in \href{https://github.com/kni-neu/serving-llama}{this repository}, a containerized solution.
+
+\bigskip
+
+Key differences from the GCP version:
+\begin{itemize}
+    \item We use Apptainer instead of Docker
+    \item We use SSH tunneling to access the web interface (HPC nodes don't have public IPs)
+    \item We build from an Apptainer definition file instead of a Dockerfile
+\end{itemize}
+
+\section{Setup: Access HPC GPU Node}
+
+\begin{enumerate}
+\item SSH to HPC:
+\begin{lstlisting}[language=bash]
+ssh your.username@login.explorer.northeastern.edu
+\end{lstlisting}
+
+\item Request a GPU node:
+\begin{lstlisting}[language=bash]
+srun -p courses-gpu --gres=gpu:1 --time=4:00:00 \
+     --mem=16GB --cpus-per-task=4 --pty /bin/bash
+\end{lstlisting}
+
+This allocates 1 GPU, 16GB RAM, 4 CPU cores, and 4 hours runtime. Note the node name that Slurm assigns you (e.g., \texttt{c2193}) --- you will need this for SSH tunneling later. You can confirm which GPU you received by 
+running \texttt{nvidia-smi} once on the node.
+
+\item Set up scratch storage for Ollama models:
+
+The home directory (\texttt{/home}) has a strict 75GB quota which is not enough for LLM weights. We use \texttt{/scratch} instead, which gives you up to 20TB of temporary storage.
+
+\begin{lstlisting}[language=bash]
+mkdir -p /scratch/$USER/ollama_models
+\end{lstlisting}
+
+\textit{\textbf{Note:} \texttt{/scratch} is purged on the first Tuesday of every month. If your models disappear between sessions, simply re-run the container; they will re-download automatically. Do not store anything important here permanently.}
+
+\item Clone the provided repository:
+\begin{lstlisting}[language=bash]
+cd /courses/CS6120.202630/students/your.username
+git clone https://github.com/kni-neu/serving-llama
+cd serving-llama
+\end{lstlisting}
+\end{enumerate}
+
+\section{Build the Container with Apptainer}
+
+HPC systems use Apptainer (formerly Singularity) instead of Docker for security reasons.
+
+\begin{enumerate}
+\item Create Apptainer definition file:
+
+The definition file is the Apptainer equivalent of the Dockerfile in the GCP version; it defines how to build your container. Apptainer can bootstrap directly from Docker Hub images, so we use \href{https://hub.docker.com/r/ollama/ollama}{the official Ollama Docker image} as the base for the definition file (the same \texttt{ollama/ollama} image the Dockerfile uses for the GCP version).
+\begin{lstlisting}[language=bash]
+cat > serving-llama.def << 'EOF'
+Bootstrap: docker
+From: ollama/ollama
+
+%files
+    requirements.txt /root/requirements.txt
+    app.py /root/app.py
+    entrypoint.sh /root/entrypoint.sh
+
+%post
+    apt update
+    apt-get install -y python3 python3-pip vim git
+    pip install --break-system-packages -r /root/requirements.txt
+    chmod +x /root/entrypoint.sh
+
+%runscript
+    cd /root
+    exec ./entrypoint.sh
+EOF
+\end{lstlisting}
+
+This definition file:
+\begin{itemize}
+    \item Bootstraps from the official Ollama Docker image. "Bootstrap" here just means starting point. In practice, almost everyone starts from a pre-built base image rather than from scratch, because it saves a lot of work. Docker Hub is an online registry, a website where pre-built container images are stored and shared publicly. Think of it like GitHub, but for container images instead of code. Both Docker and Apptainer can pull from it
+    \item Copies app.py, requirements.txt, and entrypoint.sh from the cloned repository into the container
+    \item Installs Python and dependencies
+    \item Sets the entrypoint script to run on container startup
+\end{itemize}
+
+\item Set up cache directory:
+
+When Apptainer builds a container, it needs to store temporary files and cache downloaded layers somewhere. By default it tries to use the home directory ($\sim$), but on Northeastern's HPC cluster, home directories have a strict storage quota, enough for code and small files, not for large container images.
+
+\begin{lstlisting}[language=bash]
+mkdir -p /scratch/$USER/apptainer_cache
+export APPTAINER_CACHEDIR=/scratch/$USER/apptainer_cache
+export APPTAINER_TMPDIR=/scratch/$USER/apptainer_cache
+\end{lstlisting}
+
+\texttt{/scratch} has much more space than \texttt{/home}, so these two environment variables redirect Apptainer's cache there instead:
+\begin{itemize}
+    \item \texttt{APPTAINER\_CACHEDIR}: where Apptainer stores downloaded base images \\ (like \texttt{ollama/ollama})
+    \item \texttt{APPTAINER\_TMPDIR}: where Apptainer stores temporary files during the build process
+\end{itemize}
+
+\item Build the container:
+\begin{lstlisting}[language=bash]
+apptainer build serving-llama.sif serving-llama.def
+\end{lstlisting}
+
+This will take several minutes as it reads \texttt{serving-llama.def} that we created, pulls the Ollama image from Docker Hub, installs packages, and creates the \texttt{.sif} container.
+
+\end{enumerate}
+
+\section{Proxy Configuration}
+\label{sec:proxy}
+
+Explorer HPC runs a Squid proxy that manages all outbound HTTP/HTTPS traffic. This creates two requirements that must both be satisfied:
+
+\begin{itemize}
+    \item The proxy must be passed into the container so that \texttt{ollama pull} can reach \texttt{ollama.com} to download models
+    \item The proxy must be bypassed for localhost so it does not intercept Ollama's internal communication between the server and Streamlit
+\end{itemize}
+
+Both are handled by the \texttt{--env} flags in the \texttt{apptainer run} command in Section~4, Step~3.
+
+\section{Serve Your LLM}
+
+You will notice that in the Definition file, the \texttt{\%runscript} section calls \texttt{entrypoint.sh}, a script that runs when the container starts. It  downloads the model you wish to serve and deploys the Streamlit application. The script \texttt{entrypoint.sh} defaults to pulling Llama 3, which is a bit dated. Choose another model from the \href{https://ollama.com/search}{list of available LLMs}.
+\\
+\\
+The Streamlit application is a front-end that plays nicely with Python. Feel free to add a few fields (maybe a nice picture) in \texttt{app.py}. This Python file gets called every time you enter text into the prompt on the webpage. You can perhaps guess what \texttt{st.sidebar} or \texttt{st.caption} does. For instance, the default \texttt{app.py} says ``powered by OpenAI''; since you are running Ollama locally, you may want to update this. For more documentation, visit \href{https://docs.streamlit.io}{Streamlit's website}.
+
+\begin{enumerate}
+\item Choose a model and edit \texttt{entrypoint.sh}:
+
+To use a different model, edit \texttt{entrypoint.sh} and change:
+\begin{lstlisting}[language=bash]
+ollama pull llama3 
+\end{lstlisting}
+
+Browse available models at \href{https://ollama.com/search}{https://ollama.com/search}.
+
+\item Rebuild the container:
+
+After modifying any files, rebuild the container before running:
+\begin{lstlisting}[language=bash]
+apptainer build serving-llama.sif serving-llama.def
+\end{lstlisting}
+
+\item Run the container with GPU support:
+
+Deploy your LLM to Streamlit using this command:
+\begin{lstlisting}[language=bash]
+apptainer run --nv \
+  --bind "/scratch/$USER:/scratch/$USER" \
+  --env OLLAMA_MODELS=/scratch/$USER/ollama_models \
+  --env HTTP_PROXY=$HTTP_PROXY \
+  --env HTTPS_PROXY=$HTTPS_PROXY \
+  --env NO_PROXY=localhost,127.0.0.1,0.0.0.0 \
+  serving-llama.sif
+\end{lstlisting}
+The \texttt{--nv} flag enables NVIDIA GPU support inside the container.
+
+You should see:
+\begin{itemize}
+    \item Ollama server starting on port 11434
+    \item GPU detected (your assigned GPU)
+    \item Streamlit server starting on port 8501
+\end{itemize}
+\bigskip
+Check to see if it's running on GPU. In another SSH session to the GPU node:
+\begin{lstlisting}[language=bash]
+nvidia-smi
+\end{lstlisting}
+
+\item Set up SSH tunnel:
+
+In a new terminal on your local machine:
+\begin{lstlisting}[language=bash]
+ssh -L 8501:c2193:8501 your.username@login.explorer.northeastern.edu
+\end{lstlisting}
+
+Replace \texttt{c2193} with your actual GPU node name.
+
+\item Access the application:
+
+Open your web browser and navigate to \texttt{http://localhost:8501} (make sure to use \texttt{http} and not \texttt{https}). You should see the Streamlit chatbot interface:
+\begin{center}
+\includegraphics[width=0.95\textwidth]{images/Lab_T11.1.png}
+\end{center}
+
+\item Verify GPU usage:
+To see whether the chatbot is leveraging the GPU, open another terminal window, SSH into the GPU node, and attach to your running job:
+\begin{lstlisting}[language=bash]
+srun --jobid=<your_job_id> --overlap --pty /bin/bash
+\end{lstlisting}
+Replace \texttt{<your\_job\_id>} with the job ID printed when you ran \texttt{srun} in Section~1, Step~2. Then run:
+\begin{lstlisting}[language=bash]
+watch -n 1 nvidia-smi
+\end{lstlisting}
+When you submit a query in the chatbot, you should see GPU utilization increase when 
+you've issued a query to the LLM (the LLM processes it on the GPU). It is not a pre-requisite for this lab for everything to run on the GPU, but you will definitely want to do so in your final project, as latency is counted in the final grade.
+\end{enumerate}
+
+\section{Troubleshooting}
+
+\begin{enumerate}
+\item \texttt{ollama pull} fails silently / models don't load
+
+This is caused by incorrect proxy configuration inside the container. The Explorer Squid proxy must be passed in for \texttt{ollama pull} to reach \texttt{ollama.com}, while simultaneously being bypassed for localhost so Ollama's internal communication is not intercepted. Symptoms include the container starting but the model not responding, or \texttt{ollama pull} appearing to succeed but no model being available.
+
+Fix: Ensure you are using the full \texttt{apptainer run} command from Section~4, Step~3, which passes \texttt{HTTP\_PROXY}, \texttt{HTTPS\_PROXY}, and \texttt{NO\_PROXY} into the container (see Section~\ref{sec:proxy}).
+
+\item {Port 11434 Already in Use}
+
+If you see the error:
+\begin{lstlisting}[language=bash]
+Error: listen tcp 0.0.0.0:11434: bind: address already in use
+\end{lstlisting}
+
+This means another Ollama process is running. This can happen if:
+\begin{itemize}
+    \item Your container didn't shut down cleanly
+    \item You tested Ollama outside the container
+    \item Another student on the same GPU node is using that port
+\end{itemize}
+
+Solution 1: Kill orphaned processes (if it's your own)
+\begin{lstlisting}[language=bash]
+# Kill any running Ollama processes
+pkill ollama
+
+# Verify port is free
+lsof -i :11434
+
+# Run container again
+apptainer run --nv \
+  --bind "/scratch/$USER:/scratch/$USER" \
+  --env OLLAMA_MODELS=/scratch/$USER/ollama_models \
+  --env HTTP_PROXY=$HTTP_PROXY \
+  --env HTTPS_PROXY=$HTTPS_PROXY \
+  --env NO_PROXY=localhost,127.0.0.1,0.0.0.0 \
+  serving-llama.sif
+\end{lstlisting}
+
+Solution 2: Use a different port (if another student is using it)
+
+Multiple students may be allocated to the same GPU node. If another student is actively using port 11434, you can modify \texttt{entrypoint.sh} to use a different port:
+
+\begin{lstlisting}[language=bash]
+# Edit entrypoint.sh and change the Ollama host port
+export OLLAMA_HOST=0.0.0.0:11435  # Or 11436, 11437, etc.
+\end{lstlisting}
+
+Then rebuild and run:
+\begin{lstlisting}[language=bash]
+apptainer build serving-llama.sif serving-llama.def
+apptainer run --nv \
+  --bind "/scratch/$USER:/scratch/$USER" \
+  --env OLLAMA_MODELS=/scratch/$USER/ollama_models \
+  --env HTTP_PROXY=$HTTP_PROXY \
+  --env HTTPS_PROXY=$HTTPS_PROXY \
+  --env NO_PROXY=localhost,127.0.0.1,0.0.0.0 \
+  serving-llama.sif
+\end{lstlisting}
+
+\textbf{Note:} If you change the port, you'll also need to update your SSH tunnel command to match the new port.
+
+\item {Models disappeared between sessions}
+
+\texttt{/scratch} is purged on the first Tuesday of every month. Re-run the container. The model will re-download on first startup (the proxy flags in the \texttt{apptainer run} command ensure this succeeds).
+
+\end{enumerate}
+
+\section{Submit Your Lab}
+
+Let us know which LLM that you used and upload app.py with a screenshot of the LLM in action to \href{https://www.gradescope.com/}{Gradescope}:
+% \textbf{(Optional)} A screenshot of \texttt{nvidia-smi} showing GPU utilization during inference
+
+\section{Additional Notes}
+\begin{itemize}
+    \item HPC gives you free GPU access -- No GCP credits required
+    \item No VM management -- No need to start/stop instances
+    \item No public web access -- Requires SSH tunneling (only you can access)
+    \item Session time limits -- Maximum 8 hours on courses-gpu partition
+    \item For development/testing only -- Not suitable for production deployment
+    \item For your final project, you can develop on HPC to save credits, and deploy on GCP for public demos
+\end{itemize}
+
+\section{Getting Help}
+
+\begin{enumerate}
+\item HPC Technical Issues: \href{mailto:rchelp@northeastern.edu}{rchelp@northeastern.edu}
+
+\item HPC Documentation: \url{https://rc-docs.northeastern.edu}
+
+\item Lab Questions: Contact the professor or a TA
+\end{enumerate}
+
+\end{document}
