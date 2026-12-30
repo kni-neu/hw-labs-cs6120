@@ -218,8 +218,7 @@ Both are handled by the \texttt{--env} flags in the \texttt{apptainer run} comma
 \section{Serve Your LLM}
 
 You will notice that in the Definition file, the \texttt{\%runscript} section calls \texttt{entrypoint.sh}, a script that runs when the container starts. It  downloads the model you wish to serve and deploys the Streamlit application. The script \texttt{entrypoint.sh} defaults to pulling Llama 3, which is a bit dated. Choose another model from the \href{https://ollama.com/search}{list of available LLMs}.
-\\
-\\
+
 The Streamlit application is a front-end that plays nicely with Python. Feel free to add a few fields (maybe a nice picture) in \texttt{app.py}. This Python file gets called every time you enter text into the prompt on the webpage. You can perhaps guess what \texttt{st.sidebar} or \texttt{st.caption} does. For instance, the default \texttt{app.py} says ``powered by OpenAI''; since you are running Ollama locally, you may want to update this. For more documentation, visit \href{https://docs.streamlit.io}{Streamlit's website}.
 
 \begin{enumerate}
