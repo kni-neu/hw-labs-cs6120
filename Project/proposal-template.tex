@@ -1,50 +1,88 @@
-\documentclass[paper=a4, fontsize=11pt]{scrartcl} % A4 paper and 11pt font size
+\documentclass[paper=a4, fontsize=11pt]{scrartcl}
 
-\newcommand{\assignment}{Project Proposal Template}
+\newcommand{\assignment}{Project Proposal}
 \newcommand{\duedate}{March 29, 2027}
 \input{include/hw-template.tex}
-\author{
-    \textbf{NAME(s)} \\ 
-    \href{http://www.google.com}{E-MAIL(s)}
-}% INFORMATION
+
+% Helper macro for template instructions — delete or replace as you write.
+\newcommand{\prompt}[1]{\textcolor{gray}{\emph{#1}}}
+
+\author{}
 
 \begin{document}
 
-\maketitle % Print the title
+\maketitle
+\vspace{-2.0cm}
 
-This document need not be more than two pages. You should highlight the data that you'll be using, why it is important, and how you will approach this problem. For the details of your project requirements, please see the course website.
+\begin{center}
+    {\large\textbf{Your Proposed Project Title Here}}\\[4pt]
+    \small
+    \textbf{Selected Track:} Agentic RAG / Code-Execution / Tool-MCP / Multi-Agent \\
+    \textbf{Team:} Member 1 (\texttt{m1@northeastern.edu}), Member 2 (\texttt{m2@northeastern.edu})
+\end{center}
+\vspace{0.2cm}
 
-\section{Proposed Objective}
+\section{Objective and Motivation}
 
-In one or two sentences, please provide the objective of your work. The objective is a concise statement for the problem that you are solving. 
+\prompt{[1--2 sentences stating the concrete problem you are solving, followed by a brief paragraph on why it matters and why a multi-step agentic loop is needed over a single prompt or fixed pipeline. Optional framing reference: \href{https://www.darpa.mil/about/heilmeier-catechism}{Heilmeier Catechism}.]}
 
-\section{Background and Motivation}
+\section{Data, Environment, and Planned Tools}
 
-The \href{https://www.darpa.mil/work-with-us/heilmeier-catechism}{Heilmeier Catechism} is a useful framework when proposing problems to a skeptical audience. In this section, properly motivate your problem and describe why it is important, mentioning the impact of the work. 
+\prompt{[Describe your dataset(s) or environment, how to access/download them, their scale and structure, and what makes the task non-trivial.]}
 
-Include how this problem arises, who is affected, and any literature that you plan on reviewing or survey. These references should relate to both the applications of the work as well the technical approaches to be taken. Emphasize why they are appropriate and relevant. \\
+\begin{table}[h]
+    \centering
+    \small
+    \begin{tabularx}{\linewidth}{@{} l X X @{}}
+        \toprule
+        \textbf{Planned Tool} & \textbf{Purpose \& Input/Output} & \textbf{Grounding / Safety} \\
+        \midrule
+        \texttt{tool\_1} & \prompt{e.g., Hybrid search over corpus $\rightarrow$ ranked passages} & \prompt{Returns doc ID + span for citation} \\
+        \texttt{tool\_2} & \prompt{e.g., Sandboxed Python/SQL execution $\rightarrow$ stdout/table} & \prompt{Timeout + read-only container} \\
+        \texttt{tool\_3} & \prompt{e.g., MCP / API / schema lookup tool} & \prompt{Logged in inspectable tool trace} \\
+        \bottomrule
+    \end{tabularx}
+    \caption{Planned tools the agent will dynamically choose between (minimum 2--3).}
+    \label{tab:planned-tools}
+\end{table}
 
-Ensure that you include a reference to the data and how we can download it. Provide its statistics, how much of it you have, and what makes this a difficult retrieval problem. \\
-
-\section{Proposed Approach / Implementation Details}
-
-In your approach, supply what retrieval algorithms you are considering. Specifically (and briefly), address the following bullet points.
+\section{Proposed Agentic Architecture}
 
 \begin{itemize}
-    \item what pre-processing you'll need to do
-    \item what type of retrieval algorithm you'll use
-    \item how will you remedy noise
-    \item what are you going to do to deal with the scale of data
-    \item what are some design decisions you'll consider (overlap / chunk sizes)
-    \item how you will validate and evaluate your results
-    \item what LLM you will be using
+    \item \textbf{Local Open-Weight LLM \& Compute:} \prompt{[Which open-weight model(s) you will serve and where: GCP, NEU Explorer HPC, or local metal.]}
+    \item \textbf{Agentic Loop \& Error Recovery:} \prompt{[How the agent plans, calls tools, observes outputs, and recovers from failed tool calls or poor retrievals.]}
+    \item \textbf{Bounded Execution \& Sandboxing:} \prompt{[Planned max step/turn budget, timeouts, and sandboxing if running code or external actions.]}
+    \item \textbf{Verifiable Outputs:} \prompt{[How users/graders will inspect grounding---clickable citations and/or executed code, queries, and tool traces in your front end.]}
 \end{itemize}
 
-You can work on this project on your own or you may work in groups of four at most.
+\section{Evaluation and Baseline Plan}
 
-\section{Submission Guidelines}
+\begin{itemize}
+    \item \textbf{Test Set (20--50 Tasks):} \prompt{[How you will build or source your evaluation tasks and ground truth.]}
+    \item \textbf{Baseline:} \prompt{[Simpler system you will compare against, e.g., plain local LLM or single-shot RAG.]}
+    \item \textbf{Metrics:} \prompt{[e.g., task success rate, groundedness/citation accuracy, average steps, median latency.]}
+\end{itemize}
 
-Upload your PDF file to \href{https://www.gradescope.com/courses/1203453}{Gradescope} as a \emph{single} submission with all members of the team. On the top of the document, include the teammates and their LDAP/E-mails. \emph{Try to keep your proposal below three pages.}
+\section{Milestones and Team Roles}
 
+\begin{table}[h]
+    \centering
+    \small
+    \begin{tabularx}{\linewidth}{@{} l X l @{}}
+        \toprule
+        \textbf{Target} & \textbf{Milestone} & \textbf{Owner(s)} \\
+        \midrule
+        Week 11 (Mar 29) & Proposal finalized; dataset/environment access verified & \prompt{All} \\
+        Week 12 (Apr 5)  & Local LLM serving + core 2--3 tool agent loop working & \prompt{Member(s)} \\
+        Week 13 (Apr 12) & 20--50 task baseline evaluation + Dockerized front end & \prompt{Member(s)} \\
+        Week 14 (Apr 19) & Live demo, 3-minute pitch deck, and final report & \prompt{All} \\
+        \bottomrule
+    \end{tabularx}
+    \caption{Project timeline and ownership (max 4 team members).}
+    \label{tab:milestones}
+\end{table}
+
+% Keep proposal to 2--3 pages max. Submit one PDF per team on Gradescope:
+% https://www.gradescope.com | Requirements: https://course.ccs.neu.edu/cs6120sp27/#/assignments/final-project
 
 \end{document}
